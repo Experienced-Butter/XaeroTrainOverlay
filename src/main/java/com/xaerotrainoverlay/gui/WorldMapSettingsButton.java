@@ -42,7 +42,7 @@ public final class WorldMapSettingsButton {
         }
         GuiGraphics graphics = event.getGuiGraphics();
         int x = x();
-        int y = CREATE_WIDGET_Y;
+        int y = y();
         int width = width();
         int height = height();
         int mouseX = event.getMouseX();
@@ -69,7 +69,7 @@ public final class WorldMapSettingsButton {
             return;
         }
         int x = x();
-        int y = CREATE_WIDGET_Y;
+        int y = y();
         double mouseX = event.getMouseX();
         double mouseY = event.getMouseY();
         if (mouseX >= x && mouseX < x + width() && mouseY >= y && mouseY < y + height()) {
@@ -78,9 +78,14 @@ public final class WorldMapSettingsButton {
         }
     }
 
-    /** Placed directly right of Create's toggle, whose width is read from Create itself. */
+    /** Stacked directly under Create's toggle, in the same column. */
     private static int x() {
-        return CREATE_WIDGET_X + createPanelWidth() + GAP;
+        return CREATE_WIDGET_X;
+    }
+
+    /** Top edge of the button: right below Create's train map toggle panel. */
+    private static int y() {
+        return CREATE_WIDGET_Y + height() + GAP;
     }
 
     /** Follows the label so the text never spills out. */

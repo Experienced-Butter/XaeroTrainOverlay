@@ -21,6 +21,7 @@ import com.xaerotrainoverlay.config.TrainOverlayConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -40,7 +41,7 @@ public final class TrackData {
     }
 
     /** One carriage of a train, as a line between its two bogeys (world space). */
-    public record TrainMarker(double x1, double z1, double x2, double z2) {}
+    public record TrainMarker(double x1, double z1, double x2, double z2, int rgb) {}
 
     private static final List<Segment> EMPTY = Collections.emptyList();
 
@@ -155,7 +156,11 @@ public final class TrackData {
                 }
                 Vec3 front = entry.getPosition(i, true, 1.0);
                 Vec3 back = entry.getPosition(i, false, 1.0);
-                out.add(new TrainMarker(front.x, front.z, back.x, back.z));
+                // The station screen's "Color on Maps" value: DyeColor index 0-15, same colour Create
+                // uses for this train on its own maps.
+                int rgb = DyeColor.byId(Mth.clamp(train.mapColorIndex, 0, 15))
+                        .getTextureDiffuseColor() & 0xFFFFFF;
+                out.add(new TrainMarker(front.x, front.z, back.x, back.z, rgb));
             }
         }
         return out;
@@ -183,7 +188,7 @@ public final class TrackData {
             double z = cz + Math.sin(angle) * 40.0;
             double tx = Math.cos(angle + Math.PI / 2.0) * 2.5;
             double tz = Math.sin(angle + Math.PI / 2.0) * 2.5;
-            out.add(new TrainMarker(x + tx, z + tz, x - tx, z - tz));
+            out.add(new TrainMarker(x + tx, z + tz, x - tx, z - tz, 0xE8F9F9));
         }
         return out;
     }

@@ -345,18 +345,19 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
                     continue;
                 }
 
-                // Shaded box: shadow, outline, body, bright front face. Body and front are tints of the
-                // active theme colour, so the train changes with the world map theme like the line does.
+                // Shaded box: shadow, outline, body, bright front face. The colour is the train's own
+                // "Color on Maps" value from the station screen, i.e. the colour Create uses for it too.
+                int markerRgb = marker.rgb();
                 quad(consumer, matrix, offset(carriage, markerHalf * 0.9, markerHalf * 0.9),
                         markerHalf, 0xB0181820);
                 quad(consumer, matrix, carriage, markerHalf + 0.5 * uiScale, 0xFF0E0E12);
-                quad(consumer, matrix, carriage, markerHalf, 0xFF000000 | tint(rgb, 0.40));
+                quad(consumer, matrix, carriage, markerHalf, 0xFF000000 | markerRgb);
                 double fx = ax + (bx - ax) * 0.55;
                 double fy = ay + (by - ay) * 0.55;
                 double[] front = context.clip(fx, fy, bx + ux, by + uy);
                 if (front != null) {
                     quad(consumer, matrix, front, Math.max(0.5, markerHalf * 0.72),
-                            0xFF000000 | tint(rgb, 0.80));
+                            0xFF000000 | tint(markerRgb, 0.55));
                 }
             }
         }

@@ -53,7 +53,7 @@ public final class TrainOverlayConfig {
                 .translation("xaerotrainoverlay.config.color");
         CUSTOM_COLOR = b.define("customColor", "7C57D4");
 
-        b.comment("Vector renderer line width in minimap pixels. 1 matches Create's own 1px tracks.")
+        b.comment("Vector renderer line width in minimap pixels, range 1-6. 1 matches Create's own 1px tracks.")
                 .translation("xaerotrainoverlay.config.thickness");
         THICKNESS = b.defineInRange("thickness", 1, 1, 6);
 
@@ -61,16 +61,16 @@ public final class TrainOverlayConfig {
                 .translation("xaerotrainoverlay.config.heightFade");
         HEIGHT_FADE = b.define("heightFade", true);
 
-        b.comment("Vector renderer: global opacity multiplier, 0-255.")
+        b.comment("Vector renderer: global opacity multiplier, range 0-255.")
                 .translation("xaerotrainoverlay.config.opacity");
         OPACITY = b.defineInRange("opacity", 255, 0, 255);
 
-        b.comment("Resample every N blocks along a track when building the overlay geometry.",
+        b.comment("Resample every N blocks along a track when building the overlay geometry, range 1-32.",
                         "Smaller = smoother curves, more geometry.")
                 .translation("xaerotrainoverlay.config.sampleSpacing");
         SAMPLE_SPACING = b.defineInRange("sampleSpacingBlocks", 4, 1, 32);
 
-        b.comment("Hard cap on cached line segments, to stay safe on server-sized networks.")
+        b.comment("Hard cap on cached line segments, to stay safe on server-sized networks, range 256-200000.")
                 .translation("xaerotrainoverlay.config.maxSegments");
         MAX_SEGMENTS = b.defineInRange("maxSegments", 30000, 256, 200000);
 
@@ -80,7 +80,7 @@ public final class TrainOverlayConfig {
                 .translation("xaerotrainoverlay.config.showTrains");
         SHOW_TRAINS = b.define("showTrains", true);
 
-        b.comment("Vector renderer: size multiplier for train markers (1.0 = default).",
+        b.comment("Vector renderer: size multiplier for train markers, range 0.3-4.0 (0.75 matches the official look).",
                         "Carriage length comes from the real bogey positions; this scales the marker thickness.")
                 .translation("xaerotrainoverlay.config.trainMarkerScale");
         TRAIN_MARKER_SCALE = b.defineInRange("trainMarkerScale", 0.75D, 0.3D, 4.0D);

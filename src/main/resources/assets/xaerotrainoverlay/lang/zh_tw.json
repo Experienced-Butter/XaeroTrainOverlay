@@ -1,0 +1,18 @@
+{
+  "xaerotrainoverlay.config.enabled": "啟用鐵路網路疊加層",
+  "xaerotrainoverlay.config.renderMode": "繪製模式",
+  "xaerotrainoverlay.config.followTheme": "跟隨 Create 列車地圖配色主題",
+  "xaerotrainoverlay.config.color": "自訂軌道顏色（十六進位 RGB，僅向量模式）",
+  "xaerotrainoverlay.config.thickness": "線條粗細（僅向量模式）",
+  "xaerotrainoverlay.config.heightFade": "按高度淡化軌道（僅向量模式）",
+  "xaerotrainoverlay.config.opacity": "不透明度（僅向量模式）",
+  "xaerotrainoverlay.config.sampleSpacing": "軌道取樣間隔",
+  "xaerotrainoverlay.config.maxSegments": "線段快取上限",
+  "xaerotrainoverlay.config.showTrains": "在小地圖上繪製列車",
+  "xaerotrainoverlay.config.trainMarkerScale": "列車標記大小（僅向量模式）",
+  "xaerotrainoverlay.config.clipToFrame": "將官方繪製結果裁剪到小地圖邊框",
+  "xaerotrainoverlay.config.debugSynthetic": "除錯：合成測試線路",
+  "xaerotrainoverlay.button.settings": "列車網路疊加層設定",
+  "key.xaerotrainoverlay.settings": "開啟列車網路疊加層設定",
+  "key.categories.xaerotrainoverlay": "Xaero 小地圖列車網路疊加層"
+}
