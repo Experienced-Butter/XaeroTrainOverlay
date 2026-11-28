@@ -321,7 +321,7 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
         }
 
         if (!trains.isEmpty()) {
-            double markerHalf = 1.6 * TrainOverlayConfig.trainMarkerScale() * uiScale;
+            double markerHalf = Math.max(1.6 * TrainOverlayConfig.trainMarkerScale() * uiScale, 1.5 * uiScale);
             for (TrackData.TrainMarker marker : trains) {
                 double ax = context.screenX(marker.x1(), marker.z1());
                 double ay = context.screenY(marker.x1(), marker.z1());

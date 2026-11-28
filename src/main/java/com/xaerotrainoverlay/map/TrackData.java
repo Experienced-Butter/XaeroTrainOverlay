@@ -56,6 +56,7 @@ public final class TrackData {
     private static int ticksSinceRebuild = 1000;
     private static int emptyRetries;
     private static boolean repairedRaster;
+    private static int trainLogs;
     private static int buildLogs;
 
     private TrackData() {}
@@ -160,6 +161,12 @@ public final class TrackData {
                 // uses for this train on its own maps.
                 int rgb = DyeColor.byId(Mth.clamp(train.mapColorIndex, 0, 15))
                         .getTextureDiffuseColor() & 0xFFFFFF;
+                if (trainLogs < 5) {
+                    trainLogs++;
+                    org.slf4j.LoggerFactory.getLogger("xaerotrainoverlay").info(
+                            "xto train colour: name={} mapColorIndex={} rgb={}",
+                            train.name.getString(), train.mapColorIndex, String.format("%06X", rgb));
+                }
                 out.add(new TrainMarker(front.x, front.z, back.x, back.z, rgb));
             }
         }
