@@ -91,7 +91,7 @@ public final class TrainOverlayConfig {
                         "this is expressed in the render target's pixel space; on setups where that space",
                         "does not match (e.g. a null render target is reported), leaving this off is safer.")
                 .translation("xaerotrainoverlay.config.clipToFrame");
-        CLIP_TO_FRAME = b.define("clipOfficialToFrame", false);
+        CLIP_TO_FRAME = b.define("clipOfficialToFrame", true);
 
 
         b.comment("Debug: draw a synthetic test network instead of reading Create's track graph.",
