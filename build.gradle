@@ -1,0 +1,83 @@
+plugins {
+    id 'java'
+    id 'idea'
+    id 'net.neoforged.moddev' version '1.0.23'
+}
+
+version = mod_version
+group = mod_group_id
+base { archivesName = mod_id }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = "${neo_version}"
+    runs {
+        client { client() }
+        server { server() }
+        data {
+            data()
+            programArguments.addAll '--mod', mod_id, '--all', '--output', file('src/generated/resources/').absolutePath, '--existing', file('src/main/resources/').absolutePath
+        }
+    }
+    mods {
+        "xaerotrainoverlay" { sourceSet sourceSets.main }
+    }
+}
+
+repositories {
+    maven { url = 'https://bmclapi2.bangbang93.com/maven/' }
+    maven { url = 'https://maven.aliyun.com/repository/public/' }
+    // Create is published on createmod's maven; Xaero's Minimap / XaeroLib on chocolateminecraft.
+    maven { url = 'https://maven.createmod.net' }
+    // Registrate (needed at runtime by Create on 1.21.1) lives on ithundxr's snapshot maven.
+    maven { url = 'https://maven.ithundxr.dev/snapshots' }
+    maven { url = 'https://chocolateminecraft.com/maven' }
+    // Repos Create's dependency tree touches (Ponder/Flywheel/Registrate and optional compat mods).
+    maven { url = 'https://maven.architectury.dev' }
+    maven { url = 'https://maven.squiddev.cc' }
+    maven { url = 'https://maven.ftb.dev/releases' }
+    maven { url = 'https://maven.blamejared.com' }
+    maven { url = 'https://maven.theillusivec4.top' }
+    maven { url = 'https://modmaven.dev' }
+    maven { url = 'https://api.modrinth.com/maven' }
+    mavenCentral()
+}
+
+dependencies {
+    // Compile+runtime against the exact versions this overlay was developed for.
+    // Create's client-side railway graph (CreateClient.RAILWAYS) is the data source.
+    // Create's POM lists its optional compat partners (JourneyMap, FTB Chunks, JEI, Create Crafts &
+    // Additions, ...) as runtime dependencies. Pulling those into a dev client just makes the
+    // environment crash on their own missing setup, so only Create + its real runtime libs are kept.
+    implementation("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") {
+        exclude group: 'info.journeymap'
+        exclude group: 'dev.ftb.mods'
+        exclude group: 'mezz.jei'
+        exclude group: 'cc.tweaked'
+        exclude group: 'dev.architectury'
+        exclude group: 'top.theillusivec4.curios'
+        exclude group: 'maven.modrinth'
+    }
+    implementation("xaero.minimap:xaerominimap-neoforge-${minecraft_version}:${xaero_minimap_version}")
+    implementation("xaero.lib:xaerolib-neoforge-${minecraft_version}:${xaerolib_version}")
+}
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version: minecraft_version, minecraft_version_range: '[1.21.1,1.21.2)',
+            neo_version: neo_version, neo_version_range: '[21.1,)',
+            // javafml language provider version, NOT the NeoForge version (that is neo_version_range).
+            loader_version_range: '[4,)',
+            create_version_range: create_version_range,
+            xaero_minimap_version_range: xaero_minimap_version_range,
+            mod_id: mod_id, mod_name: mod_name, mod_license: mod_license,
+            mod_version: mod_version, mod_authors: mod_authors, mod_description: mod_description,
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/neoforge.mods.toml', 'META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}

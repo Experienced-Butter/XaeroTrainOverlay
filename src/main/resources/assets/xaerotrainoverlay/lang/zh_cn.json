@@ -1,0 +1,13 @@
+{
+  "xaerotrainoverlay.config.enabled": "启用铁路网络叠加层",
+  "xaerotrainoverlay.config.followTheme": "跟随 Create 列车地图配色主题",
+  "xaerotrainoverlay.config.color": "自定义轨道颜色（十六进制 RGB）",
+  "xaerotrainoverlay.config.thickness": "线条粗细",
+  "xaerotrainoverlay.config.heightFade": "按高度淡化轨道",
+  "xaerotrainoverlay.config.opacity": "不透明度",
+  "xaerotrainoverlay.config.sampleSpacing": "轨道采样间隔",
+  "xaerotrainoverlay.config.maxSegments": "线段缓存上限",
+  "xaerotrainoverlay.config.showTrains": "在小地图上绘制列车",
+  "xaerotrainoverlay.config.trainMarkerScale": "列车标记大小",
+  "xaerotrainoverlay.config.debugSynthetic": "调试：合成测试线路"
+}

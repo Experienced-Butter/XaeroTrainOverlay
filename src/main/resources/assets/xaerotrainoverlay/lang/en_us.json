@@ -1,0 +1,13 @@
+{
+  "xaerotrainoverlay.config.enabled": "Enable railway overlay",
+  "xaerotrainoverlay.config.followTheme": "Follow Create's train map colour theme",
+  "xaerotrainoverlay.config.color": "Custom track colour (hex RGB)",
+  "xaerotrainoverlay.config.thickness": "Line thickness",
+  "xaerotrainoverlay.config.heightFade": "Fade tracks by height",
+  "xaerotrainoverlay.config.opacity": "Opacity",
+  "xaerotrainoverlay.config.sampleSpacing": "Track sampling spacing",
+  "xaerotrainoverlay.config.maxSegments": "Maximum cached segments",
+  "xaerotrainoverlay.config.showTrains": "Draw trains on the minimap",
+  "xaerotrainoverlay.config.trainMarkerScale": "Train marker size",
+  "xaerotrainoverlay.config.debugSynthetic": "Debug: synthetic test network"
+}
