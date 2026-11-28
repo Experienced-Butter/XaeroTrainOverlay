@@ -21,7 +21,6 @@ import com.xaerotrainoverlay.config.TrainOverlayConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -57,6 +56,17 @@ public final class TrackData {
     private static int emptyRetries;
     private static boolean repairedRaster;
     private static final java.util.Map<java.util.UUID, Integer> lastTrainColors = new java.util.HashMap<>();
+
+    /**
+     * Body colours of Create's 16 train map colours, sampled from its own
+     * {@code trainmap_sprite_sheet.png} (4x4 cells, row = index / 4, col = index % 4).
+     */
+    private static final int[] TRAIN_COLOURS = {
+            0x696A6A, 0x8E6348, 0x4C9A46, 0x405C9A,
+            0x303036, 0x97373F, 0x1D6634, 0x8D47A1,
+            0x4A555A, 0xD88B4C, 0x279396, 0xBD639F,
+            0x8A8A83, 0xD9A458, 0x4FA5B5, 0xD18597
+    };
     private static int buildLogs;
 
     private TrackData() {}
@@ -157,10 +167,12 @@ public final class TrackData {
                 }
                 Vec3 front = entry.getPosition(i, true, 1.0);
                 Vec3 back = entry.getPosition(i, false, 1.0);
-                // The station screen's "Color on Maps" value: DyeColor index 0-15, same colour Create
-                // uses for this train on its own maps (TrainMapManager.drawTrains reads the same field).
+                // The station screen's "Color on Maps" index is NOT a DyeColor: Create's map picks a cell
+                // of its 4x4 train sprite sheet (row = index / 4, col = index % 4) in
+                // TrainMapManager.drawTrains. These are the body colours sampled from
+                // assets/create/textures/gui/trainmap_sprite_sheet.png (Create 6.0.10).
                 int index = Mth.clamp(train.mapColorIndex, 0, 15);
-                int rgb = DyeColor.byId(index).getTextureDiffuseColor() & 0xFFFFFF;
+                int rgb = TRAIN_COLOURS[index];
                 Integer previous = lastTrainColors.put(train.id, rgb);
                 if (previous == null || previous != rgb) {
                     org.slf4j.LoggerFactory.getLogger("xaerotrainoverlay").info(
