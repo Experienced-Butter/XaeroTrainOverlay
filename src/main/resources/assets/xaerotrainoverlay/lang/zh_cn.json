@@ -25,7 +25,7 @@
   "xaerotrainoverlay.config.clipToFrame.tooltip": "阻止 Create 栅格溢出地图边框。若你的小地图布局特殊、线条被裁短，可关闭此项。",
   "xaerotrainoverlay.config.debugSynthetic": "调试：合成测试线路",
   "xaerotrainoverlay.config.debugSynthetic.tooltip": "画一个合成圆环代替真实数据，方便在没有铁路的世界里检查叠加层。",
-  "xaerotrainoverlay.button.settings": "列车网络叠加层设置",
-  "key.xaerotrainoverlay.settings": "打开列车网络叠加层设置",
+  "xaerotrainoverlay.button.settings": "小地图列车网络叠加层设置",
+  "key.xaerotrainoverlay.settings": "打开小地图列车网络叠加层设置",
   "key.categories.xaerotrainoverlay": "Xaero 小地图列车网络叠加层"
 }

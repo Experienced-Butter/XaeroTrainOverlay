@@ -25,7 +25,7 @@
   "xaerotrainoverlay.config.clipToFrame.tooltip": "Stop Create's raster from bleeding past the map border. Turn off if lines look cut short on an unusual minimap layout.",
   "xaerotrainoverlay.config.debugSynthetic": "Debug: synthetic test network",
   "xaerotrainoverlay.config.debugSynthetic.tooltip": "Draw a synthetic ring instead of Create's data, to check the overlay in a world without rails.",
-  "xaerotrainoverlay.button.settings": "Train overlay settings",
-  "key.xaerotrainoverlay.settings": "Open train overlay settings",
+  "xaerotrainoverlay.button.settings": "Minimap train overlay settings",
+  "key.xaerotrainoverlay.settings": "Open minimap train overlay settings",
   "key.categories.xaerotrainoverlay": "Xaero Minimap Train Overlay"
 }

@@ -56,7 +56,7 @@ public final class TrackData {
     private static int ticksSinceRebuild = 1000;
     private static int emptyRetries;
     private static boolean repairedRaster;
-    private static int trainLogs;
+    private static final java.util.Map<java.util.UUID, Integer> lastTrainColors = new java.util.HashMap<>();
     private static int buildLogs;
 
     private TrackData() {}
@@ -158,14 +158,14 @@ public final class TrackData {
                 Vec3 front = entry.getPosition(i, true, 1.0);
                 Vec3 back = entry.getPosition(i, false, 1.0);
                 // The station screen's "Color on Maps" value: DyeColor index 0-15, same colour Create
-                // uses for this train on its own maps.
-                int rgb = DyeColor.byId(Mth.clamp(train.mapColorIndex, 0, 15))
-                        .getTextureDiffuseColor() & 0xFFFFFF;
-                if (trainLogs < 5) {
-                    trainLogs++;
+                // uses for this train on its own maps (TrainMapManager.drawTrains reads the same field).
+                int index = Mth.clamp(train.mapColorIndex, 0, 15);
+                int rgb = DyeColor.byId(index).getTextureDiffuseColor() & 0xFFFFFF;
+                Integer previous = lastTrainColors.put(train.id, rgb);
+                if (previous == null || previous != rgb) {
                     org.slf4j.LoggerFactory.getLogger("xaerotrainoverlay").info(
                             "xto train colour: name={} mapColorIndex={} rgb={}",
-                            train.name.getString(), train.mapColorIndex, String.format("%06X", rgb));
+                            train.name.getString(), index, String.format("%06X", rgb));
                 }
                 out.add(new TrainMarker(front.x, front.z, back.x, back.z, rgb));
             }
