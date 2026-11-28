@@ -19,6 +19,9 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 public final class WorldMapSettingsButton {
     private static final int SIZE = 18;
     private static final int MARGIN = 8;
+    // Top-left corner: the top-right one is where Xaero's own map compass lives.
+    private static final int OFFSET_X = MARGIN;
+    private static final int OFFSET_Y = MARGIN;
     private static final String MAP_SCREEN = "xaero.map.gui.GuiMap";
 
     private WorldMapSettingsButton() {}
@@ -29,8 +32,8 @@ public final class WorldMapSettingsButton {
             return;
         }
         GuiGraphics graphics = event.getGuiGraphics();
-        int x = screen.width - SIZE - MARGIN;
-        int y = MARGIN;
+        int x = OFFSET_X;
+        int y = OFFSET_Y;
         int mouseX = event.getMouseX();
         int mouseY = event.getMouseY();
         boolean hovered = mouseX >= x && mouseX < x + SIZE && mouseY >= y && mouseY < y + SIZE;
@@ -50,8 +53,8 @@ public final class WorldMapSettingsButton {
         if (event.getButton() != 0 || !isWorldMap(screen)) {
             return;
         }
-        int x = screen.width - SIZE - MARGIN;
-        int y = MARGIN;
+        int x = OFFSET_X;
+        int y = OFFSET_Y;
         double mouseX = event.getMouseX();
         double mouseY = event.getMouseY();
         if (mouseX >= x && mouseX < x + SIZE && mouseY >= y && mouseY < y + SIZE) {

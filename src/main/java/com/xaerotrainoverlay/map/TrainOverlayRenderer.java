@@ -260,11 +260,23 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
             int guiHalfH = Math.round(halfH * scaleX);
             int gx = Math.round(cx);
             int gy = Math.round(cy);
+            if (TrainOverlayConfig.DEBUG_CLIP_RECT.get()) {
+                // Draw exactly the rectangle the scissor would use, so it can be compared on screen.
+                drawDebugRect(graphics, gx - guiHalfW, gy - guiHalfH, gx + guiHalfW, gy + guiHalfH);
+            }
             graphics.enableScissor(gx - guiHalfW, gy - guiHalfH, gx + guiHalfW, gy + guiHalfH);
             return true;
         } catch (Throwable ignored) {
             return false;
         }
+    }
+
+    private static void drawDebugRect(GuiGraphics graphics, int x1, int y1, int x2, int y2) {
+        int magenta = 0xFFFF00FF;
+        graphics.fill(x1, y1, x2, y1 + 1, magenta);
+        graphics.fill(x1, y2 - 1, x2, y2, magenta);
+        graphics.fill(x1, y1, x1 + 1, y2, magenta);
+        graphics.fill(x2 - 1, y1, x2, y2, magenta);
     }
 
     // ------------------------------------------------------------------ vector fallback

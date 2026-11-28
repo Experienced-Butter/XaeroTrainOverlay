@@ -27,6 +27,7 @@ public final class TrainOverlayConfig {
     public static final ModConfigSpec.BooleanValue SHOW_TRAINS;
     public static final ModConfigSpec.DoubleValue TRAIN_MARKER_SCALE;
     public static final ModConfigSpec.BooleanValue CLIP_TO_FRAME;
+    public static final ModConfigSpec.BooleanValue DEBUG_CLIP_RECT;
     public static final ModConfigSpec.BooleanValue DEBUG_SYNTHETIC;
 
     static {
@@ -92,6 +93,10 @@ public final class TrainOverlayConfig {
                         "does not match (e.g. a null render target is reported), leaving this off is safer.")
                 .translation("xaerotrainoverlay.config.clipToFrame");
         CLIP_TO_FRAME = b.define("clipOfficialToFrame", false);
+
+        b.comment("Debug: draw the clip rectangle used for the official renderer.")
+                .translation("xaerotrainoverlay.config.debugClipRect");
+        DEBUG_CLIP_RECT = b.define("debugClipRect", false);
 
         b.comment("Debug: draw a synthetic test network instead of reading Create's track graph.",
                         "Useful to check the overlay even when the world has no rails yet.")
