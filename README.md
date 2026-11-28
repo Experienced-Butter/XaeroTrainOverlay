@@ -161,10 +161,13 @@ optional compat partners are excluded so they cannot break the dev environment):
 - **Official raster**: verified in game on a real track — the 1 px tracks line up with the vector
   result, and the world map keeps working (the mod no longer drives Create's raster while the client
   has no graphs, which used to cache an empty raster for both maps).
-- **Open**: the official raster bleeds a few pixels over the minimap frame. The scissor that should
-  stop it is expressed in the render target's pixel space and is misaligned on setups where Xaero
-  reports a null render target, so it is behind `clipOfficialToFrame` (default off) until that space
-  is pinned down.
+- **Open**: the official raster bleeds a few pixels over the minimap frame. Measured values on a
+  854x480 window at GUI scale 2: `spec=63`, visible `half=57`, and the pose handed to element
+  renderers is translated to `37.5,37.5` with scale `0.5` — that origin is **not** the minimap
+  centre (which sits at about `77,103` in window pixels), so a scissor derived from it lands in the
+  wrong place and can hide the whole overlay. `clipOfficialToFrame` (default off) keeps the scissor
+  path available for experiments, but the correct rect has to come from Xaero's own minimap
+  geometry rather than from the element pose.
 
 ---
 
