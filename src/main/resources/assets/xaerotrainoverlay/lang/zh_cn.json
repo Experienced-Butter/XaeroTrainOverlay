@@ -9,5 +9,8 @@
   "xaerotrainoverlay.config.maxSegments": "线段缓存上限",
   "xaerotrainoverlay.config.showTrains": "在小地图上绘制列车",
   "xaerotrainoverlay.config.trainMarkerScale": "列车标记大小",
-  "xaerotrainoverlay.config.debugSynthetic": "调试：合成测试线路"
+  "xaerotrainoverlay.config.debugSynthetic": "调试：合成测试线路",
+  "xaerotrainoverlay.button.settings": "列车网络叠加层设置",
+  "key.xaerotrainoverlay.settings": "打开列车网络叠加层设置",
+  "key.categories.xaerotrainoverlay": "Xaero 小地图列车网络叠加层"
 }

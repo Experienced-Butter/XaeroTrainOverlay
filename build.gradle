@@ -60,6 +60,7 @@ dependencies {
         exclude group: 'maven.modrinth'
     }
     implementation("xaero.minimap:xaerominimap-neoforge-${minecraft_version}:${xaero_minimap_version}")
+    implementation("xaero.map:xaeroworldmap-neoforge-${minecraft_version}:${xaero_worldmap_version}")
     implementation("xaero.lib:xaerolib-neoforge-${minecraft_version}:${xaerolib_version}")
 }
 

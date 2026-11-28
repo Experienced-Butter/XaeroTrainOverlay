@@ -66,6 +66,26 @@ public final class TrackData {
         }
         maybeRebuild(mc.level.dimension());
         tickTrains(mc.level.dimension());
+        tickOfficialRenderer(mc.level.dimension());
+    }
+
+    /**
+     * Keeps Create's own train map raster up to date for the dimension the player is in.
+     *
+     * <p>Create only refreshes it while its world map screen is open ({@code XaeroTrainMap.tick()}),
+     * so when the minimap is allowed to use the OFFICIAL renderer this mod has to drive the same
+     * public entry point ({@code TrainMapManager.tick(dimension)}); it only redraws when Create's
+     * network version, dimension or colour theme actually changed.</p>
+     */
+    private static void tickOfficialRenderer(ResourceKey<Level> dimension) {
+        if (TrainOverlayConfig.renderMode() == TrainOverlayConfig.RenderMode.VECTOR) {
+            return;
+        }
+        try {
+            com.simibubi.create.compat.trainmap.TrainMapManager.tick(dimension);
+        } catch (Throwable ignored) {
+            // Create missing or not ready yet; the AUTO mode will fall back to vectors.
+        }
     }
 
     /**

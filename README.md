@@ -60,21 +60,42 @@ Entity dots are never hidden by the network — that was the whole point of the 
 
 ## Configuration
 
-`config/xaerotrainoverlay-client.toml`
+`config/xaerotrainoverlay-client.toml`, or in game through **F9** / the **XTO** button on Xaero's
+world map screen / **Mods → Config** on the main menu (NeoForge's generated screen, every option
+below has a proper widget).
 
 | Option | Default | Meaning |
 |---|---|---|
 | `enabled` | `true` | Master switch |
+| `renderMode` | `AUTO` | See below |
 | `followCreateTheme` | `true` | Reuse Create's train map theme colour |
 | `customColor` | `7C57D4` | Line colour when `followCreateTheme = false` (hex RGB) |
-| `thickness` | `2` | **Line width** in minimap pixels (1–6) |
+| `thickness` | `1` | Vector line width in minimap pixels (1 = same weight as Create's own tracks) |
 | `opacity` | `255` | Global opacity multiplier |
 | `heightFade` | `true` | Fade by altitude, same formula as Create |
 | `sampleSpacingBlocks` | `4` | Resample step along each track (smaller = smoother curves) |
 | `maxSegments` | `30000` | Safety cap for very large networks |
 | `showTrains` | `true` | Draw trains; while on, the client polls Create's train map sync like the world map does |
-| `trainMarkerScale` | `1.0` | **Train marker size** multiplier (0.3–4.0) |
-| `debugSyntheticNetwork` | `false` | Draw a synthetic ring instead of Create data — handy to check the overlay in a world without rails |
+| `trainMarkerScale` | `1.0` | Vector renderer train marker size (0.3–4.0) |
+| `debugSyntheticNetwork` | `false` | Draw a synthetic ring instead of Create data |
+
+### Render modes
+
+| Mode | Behaviour |
+|---|---|
+| `AUTO` (default) | Use **Create's own renderer** when the minimap is **square and locked north** (that is the only configuration its north-up block raster can line up with), otherwise fall back to the vector renderer. |
+| `OFFICIAL` | Always call Create's `TrainMapManager.renderAndPick(...)`. Rotated or circular minimaps will look wrong. |
+| `VECTOR` | Always use this mod's segment renderer. Works with any rotation, zoom and circular minimaps. |
+
+The active mode is logged once when it changes:
+
+```
+[xaerotrainoverlay/]: render mode: OFFICIAL (square=true, northUp=true, ps=0.0, pc=1.0, zoom=1.0)
+```
+
+**To make `AUTO` use Create's renderer:** Xaero's Minimap settings → minimap shape = *Square*, and
+*Lock North* = on. With a rotating or circular minimap the vector renderer is used, by design.
+
 
 ---
 
@@ -127,12 +148,15 @@ optional compat partners are excluded so they cannot break the dev environment):
 
 ## Verification status
 
-- **Rendering path**: verified in a real 1.21.1 NeoForge 21.1.219 client with Create 6.0.10-281,
-  Xaero's Minimap 26.6.0 and XaeroLib 1.7.3 — lines, clipping to the minimap frame, train markers,
-  colour and draw order under waypoints/entity icons (`docs/ingame.png`).
-- **Real Create network**: the graph reader mirrors `TrainMapManager.renderPhase(...)` from Create's
-  own source, but it has **not** been exercised against a built railway in-game yet — the dev world
-  used for testing had no track network. Please report anything odd from a real save.
+- **Vector renderer**: verified in a real 1.21.1 / NeoForge 21.1.219 client with Create 6.0.10-281,
+  Xaero's Minimap 26.6.0, XaeroLib 1.7.3 **and XaeroPlus 2.37.2** — lines, clipping to the minimap
+  frame, train markers, colour and draw order under waypoints/entity icons (`docs/ingame.png`).
+- **Official renderer**: the call into `TrainMapManager.renderAndPick(...)` runs without error inside
+  Xaero's minimap pass and does not disturb the rest of the HUD, but its *alignment* could not be
+  checked in the development world, because that world had no railway network to rasterise. The pose
+  is derived analytically from Xaero's own mapping (`rotation = atan2(pc, ps)`), so it should land
+  where the vector renderer puts the same track — please confirm on a real network.
+- **Mode selection** is observable in the log (`render mode: ...`).
 
 ---
 

@@ -3,9 +3,20 @@ package com.xaerotrainoverlay.config;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public final class TrainOverlayConfig {
+    /** How the overlay is rendered. */
+    public enum RenderMode {
+        /** Use Create's own train map renderer whenever the minimap allows it, else the vector fallback. */
+        AUTO,
+        /** Always use Create's own train map renderer. */
+        OFFICIAL,
+        /** Always use this mod's vector renderer. */
+        VECTOR
+    }
+
     public static final ModConfigSpec SPEC;
 
     public static final ModConfigSpec.BooleanValue ENABLED;
+    public static final ModConfigSpec.EnumValue<RenderMode> RENDER_MODE;
     public static final ModConfigSpec.BooleanValue FOLLOW_CREATE_THEME;
     public static final ModConfigSpec.ConfigValue<String> CUSTOM_COLOR;
     public static final ModConfigSpec.IntValue THICKNESS;
@@ -24,6 +35,14 @@ public final class TrainOverlayConfig {
                 .translation("xaerotrainoverlay.config.enabled");
         ENABLED = b.define("enabled", true);
 
+        b.comment("AUTO     - use Create's own train map renderer when the minimap is square and",
+                        "           locked north, otherwise use this mod's vector renderer.",
+                        "OFFICIAL - always use Create's renderer (rotated or circular minimaps will look",
+                        "           wrong, because Create's map is a north-up block raster).",
+                        "VECTOR   - always use this mod's vector renderer.")
+                .translation("xaerotrainoverlay.config.renderMode");
+        RENDER_MODE = b.defineEnum("renderMode", RenderMode.AUTO);
+
         b.comment("Reuse the track colour of Create's own train map theme (Options > Train Map Colour Theme).",
                         "Matches the overlay you see on Xaero's World Map.")
                 .translation("xaerotrainoverlay.config.followTheme");
@@ -33,9 +52,9 @@ public final class TrainOverlayConfig {
                 .translation("xaerotrainoverlay.config.color");
         CUSTOM_COLOR = b.define("customColor", "7C57D4");
 
-        b.comment("Line width in minimap pixels (before GUI scale).")
+        b.comment("Vector renderer line width in minimap pixels. 1 matches Create's own 1px tracks.")
                 .translation("xaerotrainoverlay.config.thickness");
-        THICKNESS = b.defineInRange("thickness", 2, 1, 6);
+        THICKNESS = b.defineInRange("thickness", 1, 1, 6);
 
         b.comment("Fade tracks by height exactly like Create's map does (low tracks become faint).")
                 .translation("xaerotrainoverlay.config.heightFade");
@@ -54,13 +73,13 @@ public final class TrainOverlayConfig {
                 .translation("xaerotrainoverlay.config.maxSegments");
         MAX_SEGMENTS = b.defineInRange("maxSegments", 30000, 256, 200000);
 
-        b.comment("Draw trains on the minimap too (same sync data Create's world map uses).",
+        b.comment("Draw trains too (same sync data Create's world map uses).",
                         "Enabling this makes the client request Create's train map data while in game,",
                         "exactly like opening the world map does.")
                 .translation("xaerotrainoverlay.config.showTrains");
         SHOW_TRAINS = b.define("showTrains", true);
 
-        b.comment("Size multiplier for the train markers drawn on the minimap (1.0 = default).",
+        b.comment("Vector renderer: size multiplier for train markers (1.0 = default).",
                         "Carriage length comes from the real bogey positions; this scales the marker thickness.")
                 .translation("xaerotrainoverlay.config.trainMarkerScale");
         TRAIN_MARKER_SCALE = b.defineInRange("trainMarkerScale", 1.0D, 0.3D, 4.0D);
@@ -79,15 +98,19 @@ public final class TrainOverlayConfig {
         return ENABLED.get();
     }
 
+    public static RenderMode renderMode() {
+        return RENDER_MODE.get();
+    }
+
     public static double sampleSpacing() {
         return SAMPLE_SPACING.get();
     }
 
-    public static double trainMarkerScale() {
-        return TRAIN_MARKER_SCALE.get();
-    }
-
     public static int maxSegments() {
         return MAX_SEGMENTS.get();
+    }
+
+    public static double trainMarkerScale() {
+        return TRAIN_MARKER_SCALE.get();
     }
 }

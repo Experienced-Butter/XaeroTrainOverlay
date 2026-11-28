@@ -9,5 +9,8 @@
   "xaerotrainoverlay.config.maxSegments": "Maximum cached segments",
   "xaerotrainoverlay.config.showTrains": "Draw trains on the minimap",
   "xaerotrainoverlay.config.trainMarkerScale": "Train marker size",
-  "xaerotrainoverlay.config.debugSynthetic": "Debug: synthetic test network"
+  "xaerotrainoverlay.config.debugSynthetic": "Debug: synthetic test network",
+  "xaerotrainoverlay.button.settings": "Train overlay settings",
+  "key.xaerotrainoverlay.settings": "Open train overlay settings",
+  "key.categories.xaerotrainoverlay": "Xaero Minimap Train Overlay"
 }

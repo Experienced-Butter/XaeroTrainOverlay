@@ -3,18 +3,22 @@ package com.xaerotrainoverlay.map;
 import java.util.List;
 
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.simibubi.create.compat.trainmap.TrainMapManager;
 import com.xaerotrainoverlay.config.TrainOverlayConfig;
+import com.xaerotrainoverlay.config.TrainOverlayConfig.RenderMode;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
@@ -28,11 +32,24 @@ import xaero.hud.minimap.element.render.MinimapElementRenderer;
 /**
  * Draws Create's railway network on top of Xaero's Minimap.
  *
- * <p>Registered through Xaero's public element API (no mixins): Xaero calls {@link #preRender} once
- * per frame, then {@link #renderElement} for our single anchor element, then {@link #postRender}.</p>
+ * <p>Two renderers exist, selected by {@code renderMode}:</p>
+ * <ul>
+ *   <li><b>OFFICIAL</b> — Create's own {@code TrainMapManager.renderAndPick(...)}: the same 1 px per
+ *       block raster the world map shows, including Create's station sprites and train sprites. It is
+ *       a north-up block map, so it only lines up when the minimap is square and locked north. Mouse
+ *       picking is disabled by passing coordinates far outside the map.</li>
+ *   <li><b>VECTOR</b> — this mod's own segment renderer, which works with any rotation, zoom and
+ *       circular minimaps. Its look copies Create's: 1 px tracks, black outline, darker shade on one
+ *       side, and shaded carriage boxes for trains.</li>
+ * </ul>
+ *
+ * <p>{@code AUTO} picks OFFICIAL when the minimap is square and north-up, VECTOR otherwise.</p>
  */
 public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnchor, OverlayContext> {
     private static final int DEFAULT_RGB = 0x7C57D4;
+    private static final int DEFAULT_DARK_RGB = 0x70437D;
+
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("xaerotrainoverlay");
 
     private static final RenderType OVERLAY = RenderType.create(
             "xaerotrainoverlay_tracks",
@@ -51,7 +68,8 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
 
     private final MinimapTransformAccess transform;
     private boolean warnedTransform;
-    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("xaerotrainoverlay");
+    private boolean warnedOfficial;
+    private static RenderMode lastLoggedMode;
 
     public TrainOverlayRenderer(Object handler) {
         super(new TrackAnchorReader(), new TrackAnchorProvider(), new OverlayContext());
@@ -60,7 +78,7 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
 
     @Override
     public int getOrder() {
-        // Draw under Xaero's own markers (waypoints, player tracker) so they stay readable on top.
+        // Draw under Xaero's own markers (waypoints = 100, entity radar = default) so they stay on top.
         return -100;
     }
 
@@ -102,21 +120,112 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
             return false;
         }
 
-        List<TrackData.Segment> segments = TrackData.forDimension(context.dimension);
-        if (segments.isEmpty()) {
-            return false;
+        RenderMode mode = TrainOverlayConfig.renderMode();
+        boolean squareAndNorthUp = isSquareAndNorthUp(context);
+        if (mode == RenderMode.AUTO) {
+            mode = squareAndNorthUp ? RenderMode.OFFICIAL : RenderMode.VECTOR;
         }
 
-        PoseStack pose = guiGraphics.pose();
-        Matrix4f matrix = pose.last().pose();
+        float uiScale = optionalScale > 0.0F ? optionalScale : 1.0F;
+
+        if (mode != lastLoggedMode) {
+            lastLoggedMode = mode;
+            LOGGER.info("render mode: {} (square={}, northUp={}, ps={}, pc={}, zoom={})",
+                    mode, !context.circle, isSquareAndNorthUp(context), context.ps, context.pc, context.zoom);
+        }
+
+        if (mode == RenderMode.OFFICIAL) {
+            if (renderOfficial(context, guiGraphics)) {
+                return true;
+            }
+            if (TrainOverlayConfig.renderMode() == RenderMode.OFFICIAL) {
+                // Forced official mode: nothing else to draw.
+                return false;
+            }
+            // AUTO: fall through to the vector renderer.
+        }
+
+        renderVector(context, guiGraphics, vanillaBufferSource, uiScale);
+        return true;
+    }
+
+    @Override
+    public void postRender(MinimapElementRenderInfo renderInfo,
+                           MultiBufferSource.BufferSource vanillaBufferSource,
+                           MultiTextureRenderTypeRendererProvider multiTextureRenderTypeRenderers) {
+        if (vanillaBufferSource != null) {
+            vanillaBufferSource.endBatch(OVERLAY);
+        }
+    }
+
+    // ------------------------------------------------------------------ official (Create raster)
+
+    /** Create's own map is a north-up, 1 px per block raster, so it can only be reused as-is then. */
+    private static boolean isSquareAndNorthUp(OverlayContext context) {
+        return !context.circle && Math.abs(context.ps) < 1.0E-3 && context.pc > 0.0;
+    }
+
+    private boolean renderOfficial(OverlayContext context, GuiGraphics graphics) {
+        double zoom = context.zoom;
+        if (zoom <= 0.0) {
+            return false;
+        }
+        double halfWidthBlocks = context.halfW / zoom;
+        double halfHeightBlocks = context.halfH / zoom;
+        Rect2i bounds = new Rect2i(
+                Mth.floor(context.anchorX - halfWidthBlocks),
+                Mth.floor(context.anchorZ - halfHeightBlocks),
+                Math.max(1, (int) Math.ceil(halfWidthBlocks * 2.0)),
+                Math.max(1, (int) Math.ceil(halfHeightBlocks * 2.0)));
+
+        // The map pose maps world (dx, dz) to (ps*dx - pc*dz, pc*dx + ps*dz), which is a rotation by
+        // atan2(pc, ps). Applying exactly that to Create's north-up raster makes it land where the
+        // vector renderer would have put the same track.
+        float rotation = (float) Math.atan2(context.pc, context.ps);
+
+        PoseStack pose = graphics.pose();
+        pose.pushPose();
+        try {
+            pose.scale((float) zoom, (float) zoom, 1.0F);
+            pose.mulPose(new Quaternionf().rotateZ(rotation));
+            pose.translate((float) -context.anchorX, (float) -context.anchorZ, 0.0F);
+            // Coordinates far outside every bound: Create's hover/pick logic then never fires, so this
+            // is "Create's renderer without the mouse interaction the minimap cannot use anyway".
+            TrainMapManager.renderAndPick(graphics, Integer.MIN_VALUE / 4, Integer.MIN_VALUE / 4, false, bounds);
+            return true;
+        } catch (Throwable t) {
+            if (!warnedOfficial) {
+                warnedOfficial = true;
+                LOGGER.warn("Create's train map renderer failed on the minimap, falling back to vectors", t);
+            }
+            return false;
+        } finally {
+            pose.popPose();
+        }
+    }
+
+    // ------------------------------------------------------------------ vector fallback
+
+    private void renderVector(OverlayContext context, GuiGraphics graphics,
+                              MultiBufferSource.BufferSource vanillaBufferSource, float uiScale) {
+        List<TrackData.Segment> segments = TrackData.forDimension(context.dimension);
+        List<TrackData.TrainMarker> trains = TrainOverlayConfig.SHOW_TRAINS.get()
+                ? TrackData.trainsFor(context.dimension)
+                : List.of();
+        if (segments.isEmpty() && trains.isEmpty()) {
+            return;
+        }
+
+        Matrix4f matrix = graphics.pose().last().pose();
         VertexConsumer consumer = vanillaBufferSource.getBuffer(OVERLAY);
 
-        float uiScale = optionalScale > 0.0F ? optionalScale : 1.0F;
         double halfWidth = Math.max(0.5, TrainOverlayConfig.THICKNESS.get() * uiScale * 0.5);
-        double outlineWidth = halfWidth + Math.max(0.5, 0.5 * uiScale);
+        double outlineWidth = halfWidth + Math.max(0.4, 0.4 * uiScale);
+        double shadeOffset = Math.max(0.5, 0.5 * uiScale);
         double limit = Math.max(context.halfW, context.halfH) + 16.0;
 
         int rgb = baseRgb();
+        int darkRgb = darkRgb();
         int opacity = TrainOverlayConfig.OPACITY.get();
 
         for (TrackData.Segment segment : segments) {
@@ -125,7 +234,6 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
             double bx = context.screenX(segment.x2(), segment.z2());
             double by = context.screenY(segment.x2(), segment.z2());
 
-            // Cheap rejection before the exact clip.
             if ((ax < -limit && bx < -limit) || (ax > limit && bx > limit)
                     || (ay < -limit && by < -limit) || (ay > limit && by > limit)) {
                 continue;
@@ -141,20 +249,16 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
                 continue;
             }
 
-            // Faint black outline first, then the track colour on top: same layering Create uses on
-            // its own train map, so rails stay visible against bright terrain.
+            // Same layering as Create's raster: dark outline, darker shade along one side, main colour.
             int outlineAlpha = Math.min(255, alpha / 2);
-            quad(consumer, matrix, clipped, outlineWidth, outlineAlpha << 24);
+            quad(consumer, matrix, offset(clipped, shadeOffset, shadeOffset), outlineWidth + 0.3, outlineAlpha << 24);
+            quad(consumer, matrix, offset(clipped, shadeOffset, shadeOffset), halfWidth, (alpha << 24) | darkRgb);
             quad(consumer, matrix, clipped, halfWidth, (alpha << 24) | rgb);
         }
 
-        // Trains are drawn after the network, so they sit on top of the lines they run on,
-        // while Xaero's own entity icons (drawn by its radar renderer, which has a higher order)
-        // still end up on top of everything here.
-        if (TrainOverlayConfig.SHOW_TRAINS.get()) {
-            double markerHalf = 2.0 * TrainOverlayConfig.trainMarkerScale() * uiScale;
-            double markerOutline = markerHalf + Math.max(0.5, 0.5 * uiScale);
-            for (TrackData.TrainMarker marker : TrackData.trainsFor(context.dimension)) {
+        if (!trains.isEmpty()) {
+            double markerHalf = 1.6 * TrainOverlayConfig.trainMarkerScale() * uiScale;
+            for (TrackData.TrainMarker marker : trains) {
                 double ax = context.screenX(marker.x1(), marker.z1());
                 double ay = context.screenY(marker.x1(), marker.z1());
                 double bx = context.screenX(marker.x2(), marker.z2());
@@ -169,79 +273,111 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
                 if (len < 1.0E-4) {
                     continue;
                 }
-                // Stretch the capsule by its own half width so short carriages still read as a block.
+                // Stretch the capsule by its own half width so short carriages still read as a box.
                 double ux = dx / len * markerHalf;
                 double uy = dy / len * markerHalf;
-                double[] clipped = context.clip(ax - ux, ay - uy, bx + ux, by + uy);
-                if (clipped == null) {
+                double[] carriage = context.clip(ax - ux, ay - uy, bx + ux, by + uy);
+                if (carriage == null) {
                     continue;
                 }
-                quad(consumer, matrix, clipped, markerOutline, 0xFF000000);
-                quad(consumer, matrix, clipped, markerHalf, 0xFFFFEFEF);
+
+                // Shaded box: shadow, outline, body, bright front face.
+                quad(consumer, matrix, offset(carriage, markerHalf * 0.9, markerHalf * 0.9),
+                        markerHalf, 0xB0181820);
+                quad(consumer, matrix, carriage, markerHalf + 0.5 * uiScale, 0xFF0E0E12);
+                quad(consumer, matrix, carriage, markerHalf, 0xFFD8D2C8);
+                double fx = ax + (bx - ax) * 0.55;
+                double fy = ay + (by - ay) * 0.55;
+                double[] front = context.clip(fx, fy, bx + ux, by + uy);
+                if (front != null) {
+                    quad(consumer, matrix, front, Math.max(0.5, markerHalf * 0.72), 0xFFFFF3E0);
+                }
             }
         }
-
-        return true;
     }
 
-    @Override
-    public void postRender(MinimapElementRenderInfo renderInfo,
-                           MultiBufferSource.BufferSource vanillaBufferSource,
-                           MultiTextureRenderTypeRendererProvider multiTextureRenderTypeRenderers) {
-        if (vanillaBufferSource != null) {
-            vanillaBufferSource.endBatch(OVERLAY);
-        }
+    private static double[] offset(double[] segment, double dx, double dy) {
+        return new double[]{segment[0] + dx, segment[1] + dy, segment[2] + dx, segment[3] + dy};
     }
+
+    // ------------------------------------------------------------------ colours
+
+    private static Object themeOption;
+    private static java.lang.reflect.Method themeGetter;
+    private static boolean themeUnavailable;
 
     /**
      * Colour of the network, following Create's own train map theme by default.
      *
      * <p>Create's config option is read reflectively: its config classes extend Catnip's
-     * {@code ConfigBase}, and Catnip is shipped inside Create as a nested jar, so it is not part of
-     * the compile classpath. The values themselves are the exact palette
-     * {@code TrainMapManager#redrawAll} uses for the world map.</p>
+     * {@code ConfigBase}, and Catnip is shaded inside Ponder, so it is never on the compile
+     * classpath. The values are the exact palette {@code TrainMapManager#redrawAll} uses.</p>
      */
-    private static Object themeOption;
-    private static java.lang.reflect.Method themeGetter;
-    private static boolean themeUnavailable;
+    private static String themeName() {
+        if (themeUnavailable) {
+            return null;
+        }
+        try {
+            if (themeOption == null) {
+                Class<?> allConfigs = Class.forName("com.simibubi.create.infrastructure.config.AllConfigs");
+                Object client = allConfigs.getMethod("client").invoke(null);
+                themeOption = client.getClass().getField("trainMapColorTheme").get(client);
+                themeGetter = themeOption.getClass().getMethod("get");
+            }
+            Object theme = themeGetter.invoke(themeOption);
+            return theme instanceof Enum<?> value ? value.name() : null;
+        } catch (Throwable t) {
+            themeUnavailable = true;
+            return null;
+        }
+    }
 
     private static int baseRgb() {
         if (TrainOverlayConfig.FOLLOW_CREATE_THEME.get()) {
-            if (!themeUnavailable) {
-                try {
-                    if (themeOption == null) {
-                        Class<?> allConfigs = Class.forName("com.simibubi.create.infrastructure.config.AllConfigs");
-                        Object client = allConfigs.getMethod("client").invoke(null);
-                        themeOption = client.getClass().getField("trainMapColorTheme").get(client);
-                        themeGetter = themeOption.getClass().getMethod("get");
-                    }
-                    Object theme = themeGetter.invoke(themeOption);
-                    if (theme instanceof Enum<?> value) {
-                        return switch (value.name()) {
-                            case "GREY" -> 0xA8B5B5;
-                            case "WHITE" -> 0xE8F9F9;
-                            default -> DEFAULT_RGB;
-                        };
-                    }
-                } catch (Throwable t) {
-                    // Create config not ready yet, or moved: keep the default palette from now on.
-                    themeUnavailable = true;
-                }
+            String theme = themeName();
+            if ("GREY".equals(theme)) {
+                return 0xA8B5B5;
+            }
+            if ("WHITE".equals(theme)) {
+                return 0xE8F9F9;
             }
             return DEFAULT_RGB;
         }
-        try {
-            String raw = TrainOverlayConfig.CUSTOM_COLOR.get().trim();
-            if (raw.startsWith("#")) {
-                raw = raw.substring(1);
+        return parseColor(TrainOverlayConfig.CUSTOM_COLOR.get(), DEFAULT_RGB);
+    }
+
+    private static int darkRgb() {
+        if (TrainOverlayConfig.FOLLOW_CREATE_THEME.get()) {
+            String theme = themeName();
+            if ("GREY".equals(theme)) {
+                return 0x776E6C;
             }
-            if (raw.length() == 6) {
-                return Integer.parseInt(raw, 16) & 0xFFFFFF;
+            if ("WHITE".equals(theme)) {
+                return 0x889595;
+            }
+            return DEFAULT_DARK_RGB;
+        }
+        int rgb = parseColor(TrainOverlayConfig.CUSTOM_COLOR.get(), DEFAULT_RGB);
+        // Same relationship Create's palette has between main and darker colour: 75% brightness.
+        int r = (rgb >> 16 & 0xFF) * 3 / 4;
+        int g = (rgb >> 8 & 0xFF) * 3 / 4;
+        int b = (rgb & 0xFF) * 3 / 4;
+        return r << 16 | g << 8 | b;
+    }
+
+    private static int parseColor(String raw, int fallback) {
+        try {
+            String value = raw.trim();
+            if (value.startsWith("#")) {
+                value = value.substring(1);
+            }
+            if (value.length() == 6) {
+                return Integer.parseInt(value, 16) & 0xFFFFFF;
             }
         } catch (Throwable ignored) {
             // Malformed value: keep the default.
         }
-        return DEFAULT_RGB;
+        return fallback;
     }
 
     /**
@@ -257,6 +393,8 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
         }
         return Mth.clamp(alpha * opacityMultiplier / 255, 0, 255);
     }
+
+    // ------------------------------------------------------------------ quad helpers
 
     private static void quad(VertexConsumer consumer, Matrix4f matrix, double[] clipped,
                              double halfWidth, int argb) {
