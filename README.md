@@ -77,7 +77,7 @@ below has a proper widget).
 | `maxSegments` | `30000` | Safety cap for very large networks |
 | `showTrains` | `true` | Draw trains; while on, the client polls Create's train map sync like the world map does |
 | `trainMarkerScale` | `1.0` | Vector renderer train marker size (0.3–4.0) |
-| `clipOfficialToFrame` | `false` | Clip the official raster to the minimap frame (see note below) |
+| `clipOfficialToFrame` | `true` | Clip the official raster to the minimap frame |
 | `debugSyntheticNetwork` | `false` | Draw a synthetic ring instead of Create data |
 
 ### Render modes
@@ -161,15 +161,7 @@ optional compat partners are excluded so they cannot break the dev environment):
 - **Official raster**: verified in game on a real track — the 1 px tracks line up with the vector
   result, and the world map keeps working (the mod no longer drives Create's raster while the client
   has no graphs, which used to cache an empty raster for both maps).
-- **Open**: the official raster bleeds a few pixels over the minimap frame. Measured values on a
-  854x480 window at GUI scale 2: `spec=63`, visible `half=57`, and the pose handed to element
-  renderers is translated to `37.5,37.5` with scale `0.5` — that origin is **not** the minimap
-  centre (which sits at about `77,103` in window pixels), so a scissor derived from it lands in the
-  wrong place and can hide the whole overlay. `clipOfficialToFrame` (default off) keeps the scissor
-  path available for experiments, but the correct rect has to come from Xaero's own minimap
-  geometry rather than from the element pose.
-
----
+- **Clipping**: the official raster is scissored to the minimap frame by default (verified: no bleed at\n  normal or enlarged minimap size). The rectangle is derived from the pose Xaero hands to element\n  renderers; if a future Xaero version changes that space, clipOfficialToFrame = false disables it.\n\n---
 
 ## Known limitations
 
