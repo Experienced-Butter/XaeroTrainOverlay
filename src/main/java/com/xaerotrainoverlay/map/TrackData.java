@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 
 import com.simibubi.create.CreateClient;
+import com.simibubi.create.compat.trainmap.TrainMapManager;
+import com.simibubi.create.compat.trainmap.TrainMapRenderer;
 import com.simibubi.create.compat.trainmap.TrainMapSync;
 import com.simibubi.create.compat.trainmap.TrainMapSyncClient;
 import com.simibubi.create.content.trains.entity.Train;
@@ -44,12 +46,16 @@ public final class TrackData {
 
     private static ResourceKey<Level> cachedDim;
     private static int cachedVersion = -1;
+    private static int cachedNetworks = -1;
     private static double cachedSpacing = -1;
     private static boolean cachedDebug;
     private static List<Segment> cache = EMPTY;
     private static List<TrainMarker> trainCache = List.of();
     private static boolean requestingTrains;
     private static int ticksSinceRebuild = 1000;
+    private static int emptyRetries;
+    private static boolean repairedRaster;
+    private static int buildLogs;
 
     private TrackData() {}
 
@@ -82,7 +88,20 @@ public final class TrackData {
             return;
         }
         try {
-            com.simibubi.create.compat.trainmap.TrainMapManager.tick(dimension);
+            // Never drive the shared raster while the client has no graphs yet: TrainMapRenderer caches
+            // an "empty" result stamped with the current network version, and because that version does
+            // not change when the graph sync arrives later, Create's own world map would stay empty too.
+            boolean empty = CreateClient.RAILWAYS.trackNetworks.isEmpty();
+            if (empty) {
+                return;
+            }
+            if (!repairedRaster) {
+                repairedRaster = true;
+                // One-shot repair for a raster that a previous version cached while empty.
+                TrainMapRenderer.INSTANCE.trackingVersion = -1;
+                TrainMapRenderer.INSTANCE.trackingDim = null;
+            }
+            TrainMapManager.tick(dimension);
         } catch (Throwable ignored) {
             // Create missing or not ready yet; the AUTO mode will fall back to vectors.
         }
@@ -180,28 +199,45 @@ public final class TrackData {
     private static void maybeRebuild(ResourceKey<Level> dimension) {
         boolean debug = TrainOverlayConfig.DEBUG_SYNTHETIC.get();
         int version = CreateClient.RAILWAYS.version;
+        int networks = CreateClient.RAILWAYS.trackNetworks.size();
         double spacing = TrainOverlayConfig.sampleSpacing();
-        boolean stale = dimension != cachedDim
-                || version != cachedVersion
+
+        boolean dimensionChanged = dimension != cachedDim;
+        boolean structural = dimensionChanged
+                || networks != cachedNetworks
                 || spacing != cachedSpacing
                 || debug != cachedDebug;
-        if (!stale) {
+        boolean versionChanged = version != cachedVersion;
+        // Create syncs its track graphs to a joining client a moment *after* the world is up, and that
+        // sync does not necessarily bump the version counter. Without this retry an empty snapshot
+        // would stick until the player edits a track and changes something - which is exactly the
+        // "I have to place a rail before the lines show up" symptom.
+        boolean retryEmpty = !debug && cache.isEmpty() && emptyRetries < 60 && ticksSinceRebuild >= 20;
+
+        if (!structural && !versionChanged && !retryEmpty) {
             return;
         }
-        // Version counters can tick rapidly while trains move; rebuilding at most every 10 ticks is plenty
-        // for a cosmetic overlay and keeps the cost off the render thread.
-        if (ticksSinceRebuild < 10 && dimension == cachedDim && debug == cachedDebug) {
+        if (!structural && !retryEmpty && ticksSinceRebuild < 10) {
+            // Plain version churn (trains moving, signals); 10 ticks is plenty for a cosmetic overlay.
             return;
         }
+
         ticksSinceRebuild = 0;
+        if (dimensionChanged) {
+            emptyRetries = 0;
+        }
         cachedDim = dimension;
         cachedVersion = version;
+        cachedNetworks = networks;
         cachedSpacing = spacing;
         cachedDebug = debug;
         try {
             cache = debug ? buildSynthetic() : build(dimension, spacing);
         } catch (Throwable t) {
             cache = EMPTY;
+        }
+        if (!debug) {
+            emptyRetries = cache.isEmpty() ? emptyRetries + 1 : 0;
         }
     }
 
@@ -210,9 +246,14 @@ public final class TrackData {
         List<Segment> out = new ArrayList<>();
         // Guards against an edge being visited twice (each connection exists in both nodes' maps).
         Map<TrackEdge, Boolean> seen = new IdentityHashMap<>();
+        int graphCount = 0;
+        int nodeCount = 0;
+        int edgeCount = 0;
 
         for (TrackGraph graph : CreateClient.RAILWAYS.trackNetworks.values()) {
+            graphCount++;
             for (TrackNodeLocation location : graph.getNodes()) {
+                nodeCount++;
                 if (location.dimension != dimension) {
                     continue;
                 }
@@ -233,11 +274,17 @@ public final class TrackData {
                         continue;
                     }
                     appendEdge(out, graph, edge, spacing, max);
+                    edgeCount++;
                     if (out.size() >= max) {
                         return out;
                     }
                 }
             }
+        }
+        if (buildLogs < 25) {
+            buildLogs++;
+            org.slf4j.LoggerFactory.getLogger("xaerotrainoverlay").info(
+                    "xto build: graphs={} nodes={} edges={} segments={}", graphCount, nodeCount, edgeCount, out.size());
         }
         return out;
     }

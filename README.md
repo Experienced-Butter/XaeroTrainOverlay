@@ -77,6 +77,7 @@ below has a proper widget).
 | `maxSegments` | `30000` | Safety cap for very large networks |
 | `showTrains` | `true` | Draw trains; while on, the client polls Create's train map sync like the world map does |
 | `trainMarkerScale` | `1.0` | Vector renderer train marker size (0.3–4.0) |
+| `clipOfficialToFrame` | `false` | Clip the official raster to the minimap frame (see note below) |
 | `debugSyntheticNetwork` | `false` | Draw a synthetic ring instead of Create data |
 
 ### Render modes
@@ -157,6 +158,13 @@ optional compat partners are excluded so they cannot break the dev environment):
   is derived analytically from Xaero's own mapping (`rotation = atan2(pc, ps)`), so it should land
   where the vector renderer puts the same track — please confirm on a real network.
 - **Mode selection** is observable in the log (`render mode: ...`).
+- **Official raster**: verified in game on a real track — the 1 px tracks line up with the vector
+  result, and the world map keeps working (the mod no longer drives Create's raster while the client
+  has no graphs, which used to cache an empty raster for both maps).
+- **Open**: the official raster bleeds a few pixels over the minimap frame. The scissor that should
+  stop it is expressed in the render target's pixel space and is misaligned on setups where Xaero
+  reports a null render target, so it is behind `clipOfficialToFrame` (default off) until that space
+  is pinned down.
 
 ---
 

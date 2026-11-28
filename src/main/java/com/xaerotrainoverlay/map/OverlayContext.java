@@ -31,6 +31,9 @@ public final class OverlayContext {
     /** Half size of the actually visible minimap area (Xaero's specW/specH include the frame). */
     public double halfW = 64.0;
     public double halfH = 64.0;
+    /** Size of the render target the minimap is drawn into, used to clip the official raster path. */
+    public int framebufferW = 0;
+    public int framebufferH = 0;
     public boolean circle;
     public boolean valid;
     public ResourceKey<Level> dimension;

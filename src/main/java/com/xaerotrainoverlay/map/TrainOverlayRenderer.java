@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.simibubi.create.compat.trainmap.TrainMapManager;
+import com.simibubi.create.compat.trainmap.TrainMapRenderer;
 import com.xaerotrainoverlay.config.TrainOverlayConfig;
 import com.xaerotrainoverlay.config.TrainOverlayConfig.RenderMode;
 
@@ -70,6 +71,7 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
     private boolean warnedTransform;
     private boolean warnedOfficial;
     private static RenderMode lastLoggedMode;
+    private static boolean loggedScissor;
 
     public TrainOverlayRenderer(Object handler) {
         super(new TrackAnchorReader(), new TrackAnchorProvider(), new OverlayContext());
@@ -96,6 +98,10 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
         context.anchorX = renderInfo.renderPos.x;
         context.anchorZ = renderInfo.renderPos.z;
         context.dimension = renderInfo.mapDimension;
+        if (renderInfo.framebuffer != null) {
+            context.framebufferW = renderInfo.framebuffer.width;
+            context.framebufferH = renderInfo.framebuffer.height;
+        }
         if (!TrainOverlayConfig.enabled()) {
             return;
         }
@@ -162,7 +168,8 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
 
     /** Create's own map is a north-up, 1 px per block raster, so it can only be reused as-is then. */
     private static boolean isSquareAndNorthUp(OverlayContext context) {
-        return !context.circle && Math.abs(context.ps) < 1.0E-3 && context.pc > 0.0;
+        // Xaero's north-up orientation is ps = +-1, pc = 0 (it maps world +x to screen +x).
+        return !context.circle && Math.abs(context.pc) < 1.0E-3 && Math.abs(context.ps) > 0.99;
     }
 
     private boolean renderOfficial(OverlayContext context, GuiGraphics graphics) {
@@ -184,14 +191,30 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
         float rotation = (float) Math.atan2(context.pc, context.ps);
 
         PoseStack pose = graphics.pose();
+        try {
+            // Xaero's minimap blits are shader-based and read the model-view matrix when the batch is
+            // flushed. Flush them first, while their own matrix is still on the stack, so they are not
+            // re-rendered through the transform below.
+            graphics.flush();
+        } catch (Throwable ignored) {
+            // Older/newer GuiGraphics without flush(): fall through and hope for the best.
+        }
+
+        // Optional: clip to the visible minimap square.
+        boolean scissored = TrainOverlayConfig.CLIP_TO_FRAME.get() && enableMinimapScissor(graphics, context);
+
         pose.pushPose();
         try {
             pose.scale((float) zoom, (float) zoom, 1.0F);
             pose.mulPose(new Quaternionf().rotateZ(rotation));
             pose.translate((float) -context.anchorX, (float) -context.anchorZ, 0.0F);
-            // Coordinates far outside every bound: Create's hover/pick logic then never fires, so this
-            // is "Create's renderer without the mouse interaction the minimap cannot use anyway".
+            // Create's full train map pass: track raster, station sprites and train sprites. Mouse
+            // coordinates are far outside everything, so its hover/pick logic never fires - this is
+            // "Create's renderer without the mouse interaction a minimap cannot use".
             TrainMapManager.renderAndPick(graphics, Integer.MIN_VALUE / 4, Integer.MIN_VALUE / 4, false, bounds);
+            // It flushes the shared buffer internally; make sure anything left is flushed under our
+            // matrix too, before the pose is popped.
+            graphics.flush();
             return true;
         } catch (Throwable t) {
             if (!warnedOfficial) {
@@ -201,6 +224,46 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
             return false;
         } finally {
             pose.popPose();
+            if (scissored) {
+                graphics.disableScissor();
+            }
+        }
+    }
+
+    /**
+     * Clips drawing to the visible minimap square.
+     *
+     * <p>Xaero renders the minimap slightly larger than the visible frame (its {@code specW/specH}
+     * are the render-target half size, {@code halfViewW/halfViewH} the visible half size), so Create's
+     * raster has to be scissored or it bleeds a few pixels over the frame. The scissor is expressed in
+     * the render target's pixel space; the box is symmetric about the centre, so the bottom-left
+     * origin of the scissor box does not matter.</p>
+     */
+    private static boolean enableMinimapScissor(GuiGraphics graphics, OverlayContext context) {
+        try {
+            Matrix4f matrix = graphics.pose().last().pose();
+            float cx = matrix.m30();
+            float cy = matrix.m31();
+            float scaleX = (float) Math.sqrt(matrix.m00() * matrix.m00() + matrix.m10() * matrix.m10());
+            int halfW = (int) Math.round(context.halfW);
+            int halfH = (int) Math.round(context.halfH);
+            if (!loggedScissor) {
+                loggedScissor = true;
+                net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+                LOGGER.info("overlay clip probe: poseTranslate={},{} poseScale={} half={}x{} spec={}x{} fb={}x{} window={}x{} guiScale={}",
+                        cx, cy, scaleX, halfW, halfH, context.specW, context.specH,
+                        context.framebufferW, context.framebufferH,
+                        mc.getWindow().getWidth(), mc.getWindow().getHeight(), mc.getWindow().getGuiScale());
+            }
+            // Shrink by the pose scale so the box matches the visible pixels, then convert to GUI space.
+            int guiHalfW = Math.round(halfW * scaleX);
+            int guiHalfH = Math.round(halfH * scaleX);
+            int gx = Math.round(cx);
+            int gy = Math.round(cy);
+            graphics.enableScissor(gx - guiHalfW, gy - guiHalfH, gx + guiHalfW, gy + guiHalfH);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 

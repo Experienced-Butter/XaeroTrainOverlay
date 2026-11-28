@@ -26,6 +26,7 @@ public final class TrainOverlayConfig {
     public static final ModConfigSpec.IntValue MAX_SEGMENTS;
     public static final ModConfigSpec.BooleanValue SHOW_TRAINS;
     public static final ModConfigSpec.DoubleValue TRAIN_MARKER_SCALE;
+    public static final ModConfigSpec.BooleanValue CLIP_TO_FRAME;
     public static final ModConfigSpec.BooleanValue DEBUG_SYNTHETIC;
 
     static {
@@ -83,6 +84,14 @@ public final class TrainOverlayConfig {
                         "Carriage length comes from the real bogey positions; this scales the marker thickness.")
                 .translation("xaerotrainoverlay.config.trainMarkerScale");
         TRAIN_MARKER_SCALE = b.defineInRange("trainMarkerScale", 1.0D, 0.3D, 4.0D);
+
+        b.comment("Clip the official renderer to the minimap frame.",
+                        "Xaero draws the minimap into a render target slightly larger than the visible",
+                        "frame, so the raster can bleed a few pixels over the border. The scissor used for",
+                        "this is expressed in the render target's pixel space; on setups where that space",
+                        "does not match (e.g. a null render target is reported), leaving this off is safer.")
+                .translation("xaerotrainoverlay.config.clipToFrame");
+        CLIP_TO_FRAME = b.define("clipOfficialToFrame", false);
 
         b.comment("Debug: draw a synthetic test network instead of reading Create's track graph.",
                         "Useful to check the overlay even when the world has no rails yet.")
