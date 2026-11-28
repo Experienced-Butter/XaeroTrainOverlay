@@ -175,8 +175,8 @@ public final class TrackData {
                 int rgb = TRAIN_COLOURS[index];
                 Integer previous = lastTrainColors.put(train.id, rgb);
                 if (previous == null || previous != rgb) {
-                    org.slf4j.LoggerFactory.getLogger("xaerotrainoverlay").info(
-                            "xto train colour: name={} mapColorIndex={} rgb={}",
+                    org.slf4j.LoggerFactory.getLogger("xaerotrainoverlay").debug(
+                            "train colour: name={} mapColorIndex={} rgb={}",
                             train.name.getString(), index, String.format("%06X", rgb));
                 }
                 out.add(new TrainMarker(front.x, front.z, back.x, back.z, rgb));
@@ -307,8 +307,8 @@ public final class TrackData {
         }
         if (buildLogs < 25) {
             buildLogs++;
-            org.slf4j.LoggerFactory.getLogger("xaerotrainoverlay").info(
-                    "xto build: graphs={} nodes={} edges={} segments={}", graphCount, nodeCount, edgeCount, out.size());
+            org.slf4j.LoggerFactory.getLogger("xaerotrainoverlay").debug(
+                    "build: graphs={} nodes={} edges={} segments={}", graphCount, nodeCount, edgeCount, out.size());
         }
         return out;
     }

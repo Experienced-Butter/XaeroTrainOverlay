@@ -1,18 +1,16 @@
 # Xaero Minimap Train Overlay
 
-Draws **Create's railway network on Xaero's Minimap**.
+Draws **Create's railway network on Xaero's Minimap** — the same overlay you already see on Xaero's
+World Map, but on the minimap, where trains otherwise show up as bare entity dots with no hint that a
+rail line runs underneath them.
 
-You already get the train-network overlay on Xaero's *World Map* (natively in Create 6.0.7+, or via
-`Xaero Train Map` on older builds). The minimap had nothing: trains showed up as bare entity dots
-with no hint that a rail line existed underneath them. This mod fills that gap with the **same
-geometry and the same colour theme** the world map uses.
-
-No mixins. No server side. Client-only.
+NeoForge client mod. No mixins, no server side, no extra dependencies beyond Create and Xaero's maps.
 
 ![Overlay on the minimap](docs/minimap-overlay.png)
 
-*Rendered with `debugSyntheticNetwork = true` (the debug ring) in a development world, so the
-picture shows geometry the world does not contain. Same render path as a real network.*
+*A real railway network on the minimap: tracks in Create's colour, the train marker sitting on top of
+them, and waypoint icons above everything. Screenshot from an actual play session (square, north-locked
+minimap).*
 
 ---
 
@@ -21,99 +19,127 @@ picture shows geometry the world does not contain. Same render path as a real ne
 | | |
 |---|---|
 | Minecraft | 1.21.1 |
-| Loader | NeoForge 21.1.219+ (Create's own minimum) |
-| [Create](https://modrinth.com/mod/create) | **6.0.7 – 6.x** (developed and tested against `6.0.10-281`) |
+| NeoForge | 21.1.219+ (the minimum Create itself declares) |
+| [Create](https://modrinth.com/mod/create) | **6.0.7 – 6.x** (built and tested against `6.0.10-281`) |
 | [Xaero's Minimap](https://modrinth.com/mod/xaeros-minimap) | 25.3.5+ (tested with `26.6.0`) |
 | [XaeroLib](https://modrinth.com/mod/xaerolib) | 1.0.0+ (required by modern Minimap versions) |
 
-Xaero's World Map is **not** required — but if you run it, the minimap overlay and the world map
-overlay show the exact same network, because both read the same client-side data.
+Xaero's World Map is optional. When it is installed, the minimap overlay and the world map overlay
+show the same network, because both read the same client-side data.
 
-The mod is declared `clientSideOnly`, so a server without it accepts players that have it, and a
-server *with* it does not force anything on vanilla clients.
+The mod is declared `clientSideOnly`, so servers without it accept players who have it, and servers
+with it force nothing on vanilla clients.
 
 ---
 
-## What it draws
+## Two renderers, three modes
 
-- **The whole railway network** as lines on the minimap, clipped to the minimap's circle or square.
-- **Trains**, as markers on top of those lines, from Create's own train-map sync data.
-- Colours follow **Create's train map theme** (`Options → Train Map Colour Theme`). The default `RED`
-  theme is actually the purple `#7C57D4` you see on the world map; `GREY` and `WHITE` are reproduced
-  too, and you can set any colour you like.
-- Height fade is copied 1:1 from Create (`alpha = 32 + (y - minBuildHeight) / 4`), so a track deep in
-  a tunnel is faint and a surface line is solid — the same rule as the world map.
-- A faint black outline is drawn under each line, like Create does, so the network stays readable
-  over bright terrain.
+| Mode | Behaviour |
+|---|---|
+| `AUTO` (default) | Use **Create's own renderer** when the minimap is **square and locked north**, otherwise fall back to the vector renderer. |
+| `OFFICIAL` | Always call Create's own train map renderer. Rotated or circular minimaps will look wrong — Create's map is a north-up block raster. |
+| `VECTOR` | Always use this mod's own renderer. Works at any rotation, zoom and shape, and gives a real line width instead of a 1 px raster. |
 
-### Drawing order
+The mode actually in use is logged once whenever it changes:
 
-The overlay is registered with a render order **below** Xaero's own markers, so:
+```
+[xaerotrainoverlay/]: render mode: OFFICIAL (square=true, northUp=true, ps=1.0, pc=0.0, zoom=1.0)
+```
 
-1. railway lines,
-2. train markers,
-3. **your waypoints, player arrow and entity/radar icons on top.**
+`AUTO` therefore needs Xaero's Minimap set to **square** shape and **Lock North** on before it will
+hand rendering to Create.
 
-Entity dots are never hidden by the network — that was the whole point of the mod.
+### What OFFICIAL reuses
+
+`TrainMapManager.renderAndPick(...)` — Create's own pass, so tracks, station sprites and train sprites
+are pixel-identical to the world map. Mouse coordinates are passed far outside the map, which switches
+off its hover/pick logic (a minimap cannot use it anyway).
+
+Two things are needed to make that call safe inside Xaero's HUD:
+
+* the queued minimap geometry is flushed **before** the transform is applied, because Xaero's map
+  blits are shader-based and read the model-view matrix at flush time;
+* the raster is **scissored** to the visible minimap square (`clipOfficialToFrame`), because Xaero
+  renders into a target slightly larger than the frame and Create's quads would otherwise bleed over
+  the border.
+
+### What VECTOR draws
+
+* Tracks resampled from Create's graph, drawn 1 px wide with a black outline and a darker shade along
+  one side, using Create's own palette and height-to-alpha formula.
+* Trains as small shaded capsules between each carriage's two bogeys, coloured with the train's
+  **"Color on Maps"** value from the station screen.
+
+---
+
+## Colours
+
+Both renderers follow Create instead of inventing a palette:
+
+* **Tracks** use Create's train map theme — `RED` (the default, `#7C57D4`), `GREY` (`#A8B5B5`) or
+  `WHITE` (`#E8F9F9`), read live from `trainMapColorTheme`. Custom colours are a vector-only option.
+* **Trains** use `Train.mapColorIndex`. That index is **not** a `DyeColor`: Create's map treats it as a
+  cell of its 4×4 `trainmap_sprite_sheet.png` (`row = index / 4`, `col = index % 4`). The 16 body
+  colours are sampled from that texture, so a lime train really is lime on both maps.
+* **Height fade** is Create's formula, `alpha = 32 + (y - minBuildHeight) / 4`.
+
+### Draw order
+
+The overlay is registered below Xaero's own markers, so it renders as: railway lines → trains →
+**your waypoints, player arrow and entity/radar icons on top**. Entity dots are never hidden.
+
+---
+
+## In-game settings
+
+Three ways in, all opening NeoForge's generated config screen (sliders, toggles, live values):
+
+1. **F9** anywhere.
+2. The **XTO** button on Xaero's World Map screen — stacked directly under Create's own train map
+   toggle, in the same style, because the two control the same feature.
+3. **Mods → Xaero Minimap Train Overlay → Config** from the main menu.
+
+Option labels and tooltips are translated in **English, 简体中文 and 繁體中文**; every other language
+falls back to English. Numeric options state their valid range in the tooltip.
 
 ---
 
 ## Configuration
 
-`config/xaerotrainoverlay-client.toml`, or in game through **F9** / the **XTO** button on Xaero's
-world map screen / **Mods → Config** on the main menu (NeoForge's generated screen, every option
-below has a proper widget).
+`config/xaerotrainoverlay-client.toml` — every option is also available in the in-game screen.
 
 | Option | Default | Meaning |
 |---|---|---|
 | `enabled` | `true` | Master switch |
-| `renderMode` | `AUTO` | See below |
-| `followCreateTheme` | `true` | Reuse Create's train map theme colour |
-| `customColor` | `7C57D4` | Line colour when `followCreateTheme = false` (hex RGB) |
-| `thickness` | `1` | Vector line width in minimap pixels (1 = same weight as Create's own tracks) |
-| `opacity` | `255` | Global opacity multiplier |
-| `heightFade` | `true` | Fade by altitude, same formula as Create |
-| `sampleSpacingBlocks` | `4` | Resample step along each track (smaller = smoother curves) |
-| `maxSegments` | `30000` | Safety cap for very large networks |
+| `renderMode` | `AUTO` | `AUTO` / `OFFICIAL` / `VECTOR`, see above |
+| `followCreateTheme` | `true` | Use Create's train map theme colour for the vector renderer |
+| `customColor` | `7C57D4` | Hex RGB line colour when `followCreateTheme` is off *(vector only)* |
+| `thickness` | `1` | Line width in minimap pixels, 1–6; 1 matches Create's own tracks *(vector only)* |
+| `heightFade` | `true` | Fade low tracks out, Create's formula *(vector only)* |
+| `opacity` | `255` | Global opacity multiplier, 0–255 *(vector only)* |
+| `sampleSpacingBlocks` | `4` | Resample step along each track, 1–32 *(vector only)* |
+| `maxSegments` | `30000` | Safety cap on cached segments, 256–200000 *(vector only)* |
 | `showTrains` | `true` | Draw trains; while on, the client polls Create's train map sync like the world map does |
-| `trainMarkerScale` | `1.0` | Vector renderer train marker size (0.3–4.0) |
-| `clipOfficialToFrame` | `true` | Clip the official raster to the minimap frame |
-| `debugSyntheticNetwork` | `false` | Draw a synthetic ring instead of Create data |
-
-### Render modes
-
-| Mode | Behaviour |
-|---|---|
-| `AUTO` (default) | Use **Create's own renderer** when the minimap is **square and locked north** (that is the only configuration its north-up block raster can line up with), otherwise fall back to the vector renderer. |
-| `OFFICIAL` | Always call Create's `TrainMapManager.renderAndPick(...)`. Rotated or circular minimaps will look wrong. |
-| `VECTOR` | Always use this mod's segment renderer. Works with any rotation, zoom and circular minimaps. |
-
-The active mode is logged once when it changes:
-
-```
-[xaerotrainoverlay/]: render mode: OFFICIAL (square=true, northUp=true, ps=0.0, pc=1.0, zoom=1.0)
-```
-
-**To make `AUTO` use Create's renderer:** Xaero's Minimap settings → minimap shape = *Square*, and
-*Lock North* = on. With a rotating or circular minimap the vector renderer is used, by design.
-
+| `trainMarkerScale` | `0.75` | Train marker size, 0.3–4.0; 0.75 matches the official look *(vector only)* |
+| `clipOfficialToFrame` | `true` | Scissor Create's raster to the minimap frame |
+| `debugSyntheticNetwork` | `false` | Draw a synthetic ring instead of Create data, for worlds without rails |
 
 ---
 
 ## How it works
 
-1. **Data** — `CreateClient.RAILWAYS.trackNetworks` holds the client-side `TrackGraph` of every
-   railway network Create has synced. This is the very same structure
-   `TrainMapManager.redrawAll(...)` rasterises for the world map. The mod walks the graph, samples
-   each `TrackEdge` with `TrackEdge.getPosition(graph, t)` (so bezier curves come out curved), and
-   caches a flat list of world-space line segments per dimension. The cache is rebuilt only when
-   Create's network version counter changes.
-2. **Trains** — `TrainMapSyncClient` (the packet Create's world map requests) provides carriage bogey
-   positions per train; each carriage is drawn as a capsule between its two bogeys.
-3. **Hook** — Xaero's Minimap exposes an element render API (`MinimapElementRenderer` /
-   `MinimapElementRendererHandler`). The mod registers one renderer on the `OVER_MINIMAP` handler
-   obtained from `HudMod.INSTANCE.getMinimap()`. This is the supported extension point, so **no
-   mixins** are involved.
+1. **Data** — `CreateClient.RAILWAYS.trackNetworks` holds the client-side `TrackGraph` per network,
+   the same structure `TrainMapManager.redrawAll(...)` rasterises for the world map. Each
+   `TrackEdge` is sampled with `TrackEdge.getPosition(graph, t)`, so bezier curves come out curved.
+   The snapshot is rebuilt when Create's network version changes **or** the number of synced graphs
+   changes, and retried while empty — Create syncs graphs a moment after the join without necessarily
+   bumping its version counter, and without that retry the overlay (and Create's own map) would stay
+   empty until a track was edited.
+2. **Trains** — `TrainMapSyncClient` (the packet Create's world map requests) gives the bogey positions
+   per carriage; `Train.mapColorIndex` gives the colour.
+3. **Hook** — Xaero's Minimap exposes an element render API. One renderer is registered on the
+   `OVER_MINIMAP` handler from `HudMod.INSTANCE.getMinimap()`, at render order `-100`, i.e. below
+   Xaero's waypoints (100) and entity radar.
 4. **Projection** — Xaero hands each element a pose already translated to that element's screen
    position. The mod registers a single anchor element on the map centre and reproduces Xaero's own
    mapping for everything else:
@@ -123,10 +149,9 @@ The active mode is logged once when it changes:
    pixelY = (pc * dx + ps * dz) * zoom
    ```
 
-   `ps`, `pc` (map rotation), `zoom` (pixels per block) and the minimap half-size are the private
-   fields Xaero's over-map handler fills in every frame; they are read through reflection (including
-   superclasses, because the instance handed out is the legacy `xaero.common...` subclass) and
-   degrade gracefully to "overlay off" if a future version renames them.
+   `ps`, `pc`, `zoom` and the minimap half-size are the private fields Xaero's over-map handler fills
+   in every frame; they are read reflectively (including superclasses — the instance handed out is the
+   legacy `xaero.common...` subclass) and degrade to "overlay off" if a future version renames them.
 
 ---
 
@@ -138,46 +163,44 @@ The active mode is logged once when it changes:
 
 The jar lands in `build/libs/xaerotrainoverlay-1.0.0.jar`.
 
-Dev client (Create, Ponder, Flywheel and Xaero's Minimap are pulled from their mavens; Create's
-optional compat partners are excluded so they cannot break the dev environment):
-
 ```bash
 ./gradlew runClient
 ```
+
+pulls Create, Ponder, Flywheel, Xaero's Minimap and XaeroLib from their mavens. Create's optional
+compat partners (JourneyMap, FTB Chunks, JEI, Create Crafts & Additions…) are excluded, because their
+own setup is not present in a dev client and they crash on their own.
 
 ---
 
 ## Verification status
 
-- **Vector renderer**: verified in a real 1.21.1 / NeoForge 21.1.219 client with Create 6.0.10-281,
-  Xaero's Minimap 26.6.0, XaeroLib 1.7.3 **and XaeroPlus 2.37.2** — lines, clipping to the minimap
-  frame, train markers, colour and draw order under waypoints/entity icons (`docs/ingame.png`).
-- **Official renderer**: the call into `TrainMapManager.renderAndPick(...)` runs without error inside
-  Xaero's minimap pass and does not disturb the rest of the HUD, but its *alignment* could not be
-  checked in the development world, because that world had no railway network to rasterise. The pose
-  is derived analytically from Xaero's own mapping (`rotation = atan2(pc, ps)`), so it should land
-  where the vector renderer puts the same track — please confirm on a real network.
-- **Mode selection** is observable in the log (`render mode: ...`).
-- **Official raster**: verified in game on a real track — the 1 px tracks line up with the vector
-  result, and the world map keeps working (the mod no longer drives Create's raster while the client
-  has no graphs, which used to cache an empty raster for both maps).
-- **Clipping**: the official raster is scissored to the minimap frame by default — verified with no
-  bleed at both normal and enlarged minimap size. The rectangle is derived from the pose Xaero hands
-  to element renderers; if a future Xaero version changes that space, `clipOfficialToFrame = false`
-  disables the scissor.
+Tested in a real 1.21.1 / NeoForge 21.1.219 client with Create 6.0.10-281, Xaero's Minimap 26.6.0,
+XaeroLib 1.7.3 **and XaeroPlus 2.37.2** (an instance matching a typical modpack):
+
+* tracks and trains render on the minimap at normal and enlarged size, square and north-locked;
+* the official raster is pixel-comparable to the world map, does not bleed past the frame with
+  `clipOfficialToFrame` on, and leaves the rest of the HUD untouched;
+* train colour follows the station screen's "Color on Maps" value live (logged on every change);
+* the overlay appears immediately after joining a world, without editing a track first;
+* the world map's own overlay keeps working while this mod is installed.
+
+Not covered: rotated and circular minimap layouts were exercised only through the vector renderer's
+math, not by eye on every GUI scale.
+
+---
 
 ## Known limitations
 
-- **Height only affects opacity**, not the colour ramp: Create's raster map also darkens overlapping
-  tracks and collisions, which a vector line cannot reproduce 1:1.
-- Train markers snap to the latest sync packet (up to ~0.25 s stale) instead of being interpolated
+* `OFFICIAL` is a north-up block raster at 1 px per block. On a rotated or circular minimap it will be
+  misaligned by design — that is exactly what `AUTO` and `VECTOR` are for.
+* `showTrains` keeps a small train-data request going (one packet every 5 ticks), the same traffic as
+  leaving the world map open. Turn it off on metered servers.
+* Train markers snap to the latest sync packet (up to ~0.25 s stale) rather than being interpolated
   per frame.
-- `showTrains` makes the client request train data continuously (one small packet every 5 ticks),
-  exactly like leaving the world map open does. Disable it on metered servers.
-- Segments crossing the minimap border are clipped geometrically; a track running exactly along the
-  border can be cut by a fraction of a pixel.
-- XaeroPlus is not tested against this mod (Xaero's own world map page warns about it in general).
-- Only the network of the dimension you are looking at is drawn.
+* Only the network of the dimension currently mapped is drawn.
+* The 16 train colours are sampled from Create 6.0.10's sprite sheet. If a future Create re-authors that
+  texture, the table in `TrackData.TRAIN_COLOURS` needs re-sampling.
 
 ---
 
