@@ -17,7 +17,9 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
  * hierarchy for {@code xaero.map.gui.GuiMap} instead of linking against it.</p>
  */
 public final class WorldMapSettingsButton {
-    private static final int SIZE = 18;
+    private static final String LABEL = "XTO";
+    private static final int HEIGHT = 18;
+    private static final int PADDING_X = 3;
     // Top-left, below Create's own train map toggle (which sits at 3,30 and is ~26 high) so the two
     // buttons and Xaero's map chrome do not overlap.
     private static final int OFFSET_X = 8;
@@ -25,6 +27,11 @@ public final class WorldMapSettingsButton {
     private static final String MAP_SCREEN = "xaero.map.gui.GuiMap";
 
     private WorldMapSettingsButton() {}
+
+    /** Width follows the label so the text never spills out of the button. */
+    private static int width() {
+        return Minecraft.getInstance().font.width(LABEL) + PADDING_X * 2;
+    }
 
     public static void onRender(ScreenEvent.Render.Post event) {
         Screen screen = event.getScreen();
@@ -34,13 +41,15 @@ public final class WorldMapSettingsButton {
         GuiGraphics graphics = event.getGuiGraphics();
         int x = OFFSET_X;
         int y = OFFSET_Y;
+        int width = width();
         int mouseX = event.getMouseX();
         int mouseY = event.getMouseY();
-        boolean hovered = mouseX >= x && mouseX < x + SIZE && mouseY >= y && mouseY < y + SIZE;
+        boolean hovered = mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + HEIGHT;
 
-        graphics.fill(x, y, x + SIZE, y + SIZE, hovered ? 0xFF2F4A6B : 0xCC1B1B1F);
-        graphics.fill(x, y, x + SIZE, y + 2, 0xFF7C57D4);
-        graphics.drawString(Minecraft.getInstance().font, "XTO", x + 2, y + 5, hovered ? 0xFFFFEF9C : 0xFFE8F9F9, false);
+        graphics.fill(x, y, x + width, y + HEIGHT, hovered ? 0xFF2F4A6B : 0xCC1B1B1F);
+        graphics.fill(x, y, x + width, y + 2, 0xFF7C57D4);
+        graphics.drawString(Minecraft.getInstance().font, LABEL, x + PADDING_X, y + 5,
+                hovered ? 0xFFFFEF9C : 0xFFE8F9F9, false);
 
         if (hovered) {
             graphics.renderTooltip(Minecraft.getInstance().font,
@@ -55,9 +64,10 @@ public final class WorldMapSettingsButton {
         }
         int x = OFFSET_X;
         int y = OFFSET_Y;
+        int width = width();
         double mouseX = event.getMouseX();
         double mouseY = event.getMouseY();
-        if (mouseX >= x && mouseX < x + SIZE && mouseY >= y && mouseY < y + SIZE) {
+        if (mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + HEIGHT) {
             OverlayConfigScreen.open(screen);
             event.setCanceled(true);
         }

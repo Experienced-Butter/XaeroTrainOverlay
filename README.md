@@ -161,7 +161,10 @@ optional compat partners are excluded so they cannot break the dev environment):
 - **Official raster**: verified in game on a real track — the 1 px tracks line up with the vector
   result, and the world map keeps working (the mod no longer drives Create's raster while the client
   has no graphs, which used to cache an empty raster for both maps).
-- **Clipping**: the official raster is scissored to the minimap frame by default (verified: no bleed at\n  normal or enlarged minimap size). The rectangle is derived from the pose Xaero hands to element\n  renderers; if a future Xaero version changes that space, clipOfficialToFrame = false disables it.\n\n---
+- **Clipping**: the official raster is scissored to the minimap frame by default — verified with no
+  bleed at both normal and enlarged minimap size. The rectangle is derived from the pose Xaero hands
+  to element renderers; if a future Xaero version changes that space, `clipOfficialToFrame = false`
+  disables the scissor.
 
 ## Known limitations
 
