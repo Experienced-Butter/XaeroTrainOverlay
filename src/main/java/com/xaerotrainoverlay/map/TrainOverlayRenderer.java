@@ -345,16 +345,18 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
                     continue;
                 }
 
-                // Shaded box: shadow, outline, body, bright front face.
+                // Shaded box: shadow, outline, body, bright front face. Body and front are tints of the
+                // active theme colour, so the train changes with the world map theme like the line does.
                 quad(consumer, matrix, offset(carriage, markerHalf * 0.9, markerHalf * 0.9),
                         markerHalf, 0xB0181820);
                 quad(consumer, matrix, carriage, markerHalf + 0.5 * uiScale, 0xFF0E0E12);
-                quad(consumer, matrix, carriage, markerHalf, 0xFFD8D2C8);
+                quad(consumer, matrix, carriage, markerHalf, 0xFF000000 | tint(rgb, 0.40));
                 double fx = ax + (bx - ax) * 0.55;
                 double fy = ay + (by - ay) * 0.55;
                 double[] front = context.clip(fx, fy, bx + ux, by + uy);
                 if (front != null) {
-                    quad(consumer, matrix, front, Math.max(0.5, markerHalf * 0.72), 0xFFFFF3E0);
+                    quad(consumer, matrix, front, Math.max(0.5, markerHalf * 0.72),
+                            0xFF000000 | tint(rgb, 0.80));
                 }
             }
         }
@@ -362,6 +364,14 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
 
     private static double[] offset(double[] segment, double dx, double dy) {
         return new double[]{segment[0] + dx, segment[1] + dy, segment[2] + dx, segment[3] + dy};
+    }
+
+    /** Blends a colour towards white, for the carriage body/front tints. */
+    private static int tint(int rgb, double amount) {
+        int r = (int) Math.round((rgb >> 16 & 0xFF) + (255 - (rgb >> 16 & 0xFF)) * amount);
+        int g = (int) Math.round((rgb >> 8 & 0xFF) + (255 - (rgb >> 8 & 0xFF)) * amount);
+        int b = (int) Math.round((rgb & 0xFF) + (255 - (rgb & 0xFF)) * amount);
+        return (r & 0xFF) << 16 | (g & 0xFF) << 8 | (b & 0xFF);
     }
 
     // ------------------------------------------------------------------ colours

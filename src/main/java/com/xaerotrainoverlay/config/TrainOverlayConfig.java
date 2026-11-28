@@ -49,7 +49,7 @@ public final class TrainOverlayConfig {
                 .translation("xaerotrainoverlay.config.followTheme");
         FOLLOW_CREATE_THEME = b.define("followCreateTheme", true);
 
-        b.comment("Colour used when followCreateTheme is disabled. Hex RGB, no leading '#'.")
+        b.comment("Vector renderer: colour used when followCreateTheme is disabled. Hex RGB, no leading '#'.")
                 .translation("xaerotrainoverlay.config.color");
         CUSTOM_COLOR = b.define("customColor", "7C57D4");
 
@@ -57,11 +57,11 @@ public final class TrainOverlayConfig {
                 .translation("xaerotrainoverlay.config.thickness");
         THICKNESS = b.defineInRange("thickness", 1, 1, 6);
 
-        b.comment("Fade tracks by height exactly like Create's map does (low tracks become faint).")
+        b.comment("Vector renderer: fade tracks by height exactly like Create's map does (low tracks", "become faint). The official renderer already fades by height on its own.")
                 .translation("xaerotrainoverlay.config.heightFade");
         HEIGHT_FADE = b.define("heightFade", true);
 
-        b.comment("Global opacity multiplier, 0-255.")
+        b.comment("Vector renderer: global opacity multiplier, 0-255.")
                 .translation("xaerotrainoverlay.config.opacity");
         OPACITY = b.defineInRange("opacity", 255, 0, 255);
 
@@ -83,7 +83,7 @@ public final class TrainOverlayConfig {
         b.comment("Vector renderer: size multiplier for train markers (1.0 = default).",
                         "Carriage length comes from the real bogey positions; this scales the marker thickness.")
                 .translation("xaerotrainoverlay.config.trainMarkerScale");
-        TRAIN_MARKER_SCALE = b.defineInRange("trainMarkerScale", 1.0D, 0.3D, 4.0D);
+        TRAIN_MARKER_SCALE = b.defineInRange("trainMarkerScale", 0.75D, 0.3D, 4.0D);
 
         b.comment("Clip the official renderer to the minimap frame.",
                         "Xaero draws the minimap into a render target slightly larger than the visible",
