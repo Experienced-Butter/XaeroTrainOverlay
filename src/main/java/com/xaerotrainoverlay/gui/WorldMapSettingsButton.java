@@ -18,10 +18,10 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
  */
 public final class WorldMapSettingsButton {
     private static final int SIZE = 18;
-    private static final int MARGIN = 8;
-    // Top-left corner: the top-right one is where Xaero's own map compass lives.
-    private static final int OFFSET_X = MARGIN;
-    private static final int OFFSET_Y = MARGIN;
+    // Top-left, below Create's own train map toggle (which sits at 3,30 and is ~26 high) so the two
+    // buttons and Xaero's map chrome do not overlap.
+    private static final int OFFSET_X = 8;
+    private static final int OFFSET_Y = 60;
     private static final String MAP_SCREEN = "xaero.map.gui.GuiMap";
 
     private WorldMapSettingsButton() {}
