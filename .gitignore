@@ -5,3 +5,4 @@ run-data/
 .idea/
 *.iml
 .mcstudio/
+/release/
