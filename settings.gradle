@@ -13,4 +13,4 @@ pluginManagement {
 // ForgeGradle registers runServer/runClient late; configure-on-demand hides them.
 gradle.startParameter.configureOnDemand = false
 
-rootProject.name = 'xaerotrainoverlay'
+rootProject.name = 'minimaptrainoverlay'

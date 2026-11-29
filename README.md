@@ -211,3 +211,11 @@ math, not by eye on every GUI scale.
 ## Licence
 
 MIT.
+
+---
+
+## Repository name
+
+The GitHub repository is still called `XaeroTrainOverlay` — that is its historical name, kept so old
+links keep working. The mod itself is **Minimap Train Overlay** (`modId: minimaptrainoverlay`); the
+repository name has no effect on the jar, the mod id or the config file.
