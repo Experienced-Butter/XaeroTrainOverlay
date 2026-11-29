@@ -1,4 +1,4 @@
-package com.xaerotrainoverlay.map;
+package com.minimaptrainoverlay.map;
 
 import java.lang.reflect.Field;
 

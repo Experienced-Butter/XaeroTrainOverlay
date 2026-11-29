@@ -1,4 +1,4 @@
-package com.xaerotrainoverlay.map;
+package com.minimaptrainoverlay.map;
 
 import xaero.hud.minimap.element.render.MinimapElementRenderLocation;
 import xaero.hud.minimap.element.render.MinimapElementRenderProvider;

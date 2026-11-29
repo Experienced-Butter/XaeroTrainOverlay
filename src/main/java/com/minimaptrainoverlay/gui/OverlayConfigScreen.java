@@ -1,6 +1,6 @@
-package com.xaerotrainoverlay.gui;
+package com.minimaptrainoverlay.gui;
 
-import com.xaerotrainoverlay.XaeroTrainOverlay;
+import com.minimaptrainoverlay.MinimapTrainOverlay;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -20,7 +20,7 @@ public final class OverlayConfigScreen {
     private OverlayConfigScreen() {}
 
     public static void open(Screen parent) {
-        ModContainer container = ModList.get().getModContainerById(XaeroTrainOverlay.MODID).orElse(null);
+        ModContainer container = ModList.get().getModContainerById(MinimapTrainOverlay.MODID).orElse(null);
         if (container == null) {
             return;
         }

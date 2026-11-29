@@ -1,4 +1,4 @@
-package com.xaerotrainoverlay.map;
+package com.minimaptrainoverlay.map;
 
 /**
  * Marker element type for the overlay renderer.

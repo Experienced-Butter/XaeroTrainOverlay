@@ -1,6 +1,6 @@
-package com.xaerotrainoverlay.map;
+package com.minimaptrainoverlay.map;
 
-import com.xaerotrainoverlay.XaeroTrainOverlay;
+import com.minimaptrainoverlay.MinimapTrainOverlay;
 
 /**
  * Registers the overlay renderer into Xaero's Minimap.
@@ -36,12 +36,12 @@ public final class MinimapHook {
             ((xaero.hud.minimap.element.render.over.MinimapElementOverMapRendererHandler) handler)
                     .add(new TrainOverlayRenderer(handler));
             attached = true;
-            org.slf4j.LoggerFactory.getLogger(XaeroTrainOverlay.MODID)
+            org.slf4j.LoggerFactory.getLogger(MinimapTrainOverlay.MODID)
                     .info("[xto] hooked into Xaero's Minimap over-map handler: {}", handler.getClass().getName());
         } catch (Throwable t) {
             if (!loggedFailure && attempts > 200) {
                 loggedFailure = true;
-                org.slf4j.LoggerFactory.getLogger(XaeroTrainOverlay.MODID)
+                org.slf4j.LoggerFactory.getLogger(MinimapTrainOverlay.MODID)
                         .warn("Could not hook into Xaero's Minimap: {}", t.toString());
             }
         }

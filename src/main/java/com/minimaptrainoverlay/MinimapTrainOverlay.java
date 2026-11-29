@@ -1,11 +1,11 @@
-package com.xaerotrainoverlay;
+package com.minimaptrainoverlay;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.xaerotrainoverlay.config.TrainOverlayConfig;
-import com.xaerotrainoverlay.gui.OverlayConfigScreen;
-import com.xaerotrainoverlay.gui.WorldMapSettingsButton;
-import com.xaerotrainoverlay.map.MinimapHook;
-import com.xaerotrainoverlay.map.TrackData;
+import com.minimaptrainoverlay.config.TrainOverlayConfig;
+import com.minimaptrainoverlay.gui.OverlayConfigScreen;
+import com.minimaptrainoverlay.gui.WorldMapSettingsButton;
+import com.minimaptrainoverlay.map.MinimapHook;
+import com.minimaptrainoverlay.map.TrackData;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -18,17 +18,17 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
-@Mod(value = XaeroTrainOverlay.MODID, dist = Dist.CLIENT)
-public class XaeroTrainOverlay {
-    public static final String MODID = "xaerotrainoverlay";
+@Mod(value = MinimapTrainOverlay.MODID, dist = Dist.CLIENT)
+public class MinimapTrainOverlay {
+    public static final String MODID = "minimaptrainoverlay";
 
     public static final KeyMapping OPEN_SETTINGS = new KeyMapping(
-            "key.xaerotrainoverlay.settings",
+            "key.minimaptrainoverlay.settings",
             InputConstants.Type.KEYSYM,
             InputConstants.KEY_F9,
-            "key.categories.xaerotrainoverlay");
+            "key.categories.minimaptrainoverlay");
 
-    public XaeroTrainOverlay(IEventBus modBus, ModContainer container) {
+    public MinimapTrainOverlay(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, TrainOverlayConfig.SPEC);
         modBus.addListener(this::registerKeys);
         NeoForge.EVENT_BUS.addListener(this::onClientTick);

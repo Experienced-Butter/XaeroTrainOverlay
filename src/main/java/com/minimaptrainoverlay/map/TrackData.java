@@ -1,4 +1,4 @@
-package com.xaerotrainoverlay.map;
+package com.minimaptrainoverlay.map;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -16,7 +16,7 @@ import com.simibubi.create.content.trains.graph.TrackEdge;
 import com.simibubi.create.content.trains.graph.TrackGraph;
 import com.simibubi.create.content.trains.graph.TrackNode;
 import com.simibubi.create.content.trains.graph.TrackNodeLocation;
-import com.xaerotrainoverlay.config.TrainOverlayConfig;
+import com.minimaptrainoverlay.config.TrainOverlayConfig;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceKey;
@@ -175,7 +175,7 @@ public final class TrackData {
                 int rgb = TRAIN_COLOURS[index];
                 Integer previous = lastTrainColors.put(train.id, rgb);
                 if (previous == null || previous != rgb) {
-                    org.slf4j.LoggerFactory.getLogger("xaerotrainoverlay").debug(
+                    org.slf4j.LoggerFactory.getLogger("minimaptrainoverlay").debug(
                             "train colour: name={} mapColorIndex={} rgb={}",
                             train.name.getString(), index, String.format("%06X", rgb));
                 }
@@ -307,7 +307,7 @@ public final class TrackData {
         }
         if (buildLogs < 25) {
             buildLogs++;
-            org.slf4j.LoggerFactory.getLogger("xaerotrainoverlay").debug(
+            org.slf4j.LoggerFactory.getLogger("minimaptrainoverlay").debug(
                     "build: graphs={} nodes={} edges={} segments={}", graphCount, nodeCount, edgeCount, out.size());
         }
         return out;

@@ -1,4 +1,4 @@
-package com.xaerotrainoverlay.config;
+package com.minimaptrainoverlay.config;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -33,7 +33,7 @@ public final class TrainOverlayConfig {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
         b.comment("Master switch for the railway network overlay drawn on Xaero's Minimap.")
-                .translation("xaerotrainoverlay.config.enabled");
+                .translation("minimaptrainoverlay.config.enabled");
         ENABLED = b.define("enabled", true);
 
         b.comment("AUTO     - use Create's own train map renderer when the minimap is square and",
@@ -41,48 +41,48 @@ public final class TrainOverlayConfig {
                         "OFFICIAL - always use Create's renderer (rotated or circular minimaps will look",
                         "           wrong, because Create's map is a north-up block raster).",
                         "VECTOR   - always use this mod's vector renderer.")
-                .translation("xaerotrainoverlay.config.renderMode");
+                .translation("minimaptrainoverlay.config.renderMode");
         RENDER_MODE = b.defineEnum("renderMode", RenderMode.AUTO);
 
         b.comment("Reuse the track colour of Create's own train map theme (Options > Train Map Colour Theme).",
                         "Matches the overlay you see on Xaero's World Map.")
-                .translation("xaerotrainoverlay.config.followTheme");
+                .translation("minimaptrainoverlay.config.followTheme");
         FOLLOW_CREATE_THEME = b.define("followCreateTheme", true);
 
         b.comment("Vector renderer: colour used when followCreateTheme is disabled. Hex RGB, no leading '#'.")
-                .translation("xaerotrainoverlay.config.color");
+                .translation("minimaptrainoverlay.config.color");
         CUSTOM_COLOR = b.define("customColor", "7C57D4");
 
         b.comment("Vector renderer line width in minimap pixels, range 1-6. 1 matches Create's own 1px tracks.")
-                .translation("xaerotrainoverlay.config.thickness");
+                .translation("minimaptrainoverlay.config.thickness");
         THICKNESS = b.defineInRange("thickness", 1, 1, 6);
 
         b.comment("Vector renderer: fade tracks by height exactly like Create's map does (low tracks", "become faint). The official renderer already fades by height on its own.")
-                .translation("xaerotrainoverlay.config.heightFade");
+                .translation("minimaptrainoverlay.config.heightFade");
         HEIGHT_FADE = b.define("heightFade", true);
 
         b.comment("Vector renderer: global opacity multiplier, range 0-255.")
-                .translation("xaerotrainoverlay.config.opacity");
+                .translation("minimaptrainoverlay.config.opacity");
         OPACITY = b.defineInRange("opacity", 255, 0, 255);
 
         b.comment("Resample every N blocks along a track when building the overlay geometry, range 1-32.",
                         "Smaller = smoother curves, more geometry.")
-                .translation("xaerotrainoverlay.config.sampleSpacing");
+                .translation("minimaptrainoverlay.config.sampleSpacing");
         SAMPLE_SPACING = b.defineInRange("sampleSpacingBlocks", 4, 1, 32);
 
         b.comment("Hard cap on cached line segments, to stay safe on server-sized networks, range 256-200000.")
-                .translation("xaerotrainoverlay.config.maxSegments");
+                .translation("minimaptrainoverlay.config.maxSegments");
         MAX_SEGMENTS = b.defineInRange("maxSegments", 30000, 256, 200000);
 
         b.comment("Draw trains too (same sync data Create's world map uses).",
                         "Enabling this makes the client request Create's train map data while in game,",
                         "exactly like opening the world map does.")
-                .translation("xaerotrainoverlay.config.showTrains");
+                .translation("minimaptrainoverlay.config.showTrains");
         SHOW_TRAINS = b.define("showTrains", true);
 
         b.comment("Vector renderer: size multiplier for train markers, range 0.3-4.0 (0.75 matches the official look).",
                         "Carriage length comes from the real bogey positions; this scales the marker thickness.")
-                .translation("xaerotrainoverlay.config.trainMarkerScale");
+                .translation("minimaptrainoverlay.config.trainMarkerScale");
         TRAIN_MARKER_SCALE = b.defineInRange("trainMarkerScale", 0.75D, 0.3D, 4.0D);
 
         b.comment("Clip the official renderer to the minimap frame.",
@@ -90,13 +90,13 @@ public final class TrainOverlayConfig {
                         "frame, so the raster can bleed a few pixels over the border. The scissor used for",
                         "this is expressed in the render target's pixel space; on setups where that space",
                         "does not match (e.g. a null render target is reported), leaving this off is safer.")
-                .translation("xaerotrainoverlay.config.clipToFrame");
+                .translation("minimaptrainoverlay.config.clipToFrame");
         CLIP_TO_FRAME = b.define("clipOfficialToFrame", true);
 
 
         b.comment("Debug: draw a synthetic test network instead of reading Create's track graph.",
                         "Useful to check the overlay even when the world has no rails yet.")
-                .translation("xaerotrainoverlay.config.debugSynthetic");
+                .translation("minimaptrainoverlay.config.debugSynthetic");
         DEBUG_SYNTHETIC = b.define("debugSyntheticNetwork", false);
 
         SPEC = b.build();

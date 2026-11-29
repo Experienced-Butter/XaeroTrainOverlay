@@ -1,4 +1,4 @@
-package com.xaerotrainoverlay.map;
+package com.minimaptrainoverlay.map;
 
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;

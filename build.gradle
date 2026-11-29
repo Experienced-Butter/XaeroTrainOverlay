@@ -21,7 +21,7 @@ neoForge {
         }
     }
     mods {
-        "xaerotrainoverlay" { sourceSet sourceSets.main }
+        "minimaptrainoverlay" { sourceSet sourceSets.main }
     }
 }
 

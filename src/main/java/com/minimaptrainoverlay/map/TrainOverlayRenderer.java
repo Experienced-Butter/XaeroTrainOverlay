@@ -1,4 +1,4 @@
-package com.xaerotrainoverlay.map;
+package com.minimaptrainoverlay.map;
 
 import java.util.List;
 
@@ -12,8 +12,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.simibubi.create.compat.trainmap.TrainMapManager;
 import com.simibubi.create.compat.trainmap.TrainMapRenderer;
-import com.xaerotrainoverlay.config.TrainOverlayConfig;
-import com.xaerotrainoverlay.config.TrainOverlayConfig.RenderMode;
+import com.minimaptrainoverlay.config.TrainOverlayConfig;
+import com.minimaptrainoverlay.config.TrainOverlayConfig.RenderMode;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -50,10 +50,10 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
     private static final int DEFAULT_RGB = 0x7C57D4;
     private static final int DEFAULT_DARK_RGB = 0x70437D;
 
-    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("xaerotrainoverlay");
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("minimaptrainoverlay");
 
     private static final RenderType OVERLAY = RenderType.create(
-            "xaerotrainoverlay_tracks",
+            "minimaptrainoverlay_tracks",
             DefaultVertexFormat.POSITION_COLOR,
             VertexFormat.Mode.QUADS,
             262144,

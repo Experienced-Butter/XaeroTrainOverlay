@@ -1,4 +1,4 @@
-package com.xaerotrainoverlay.gui;
+package com.minimaptrainoverlay.gui;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -59,7 +59,7 @@ public final class WorldMapSettingsButton {
 
         if (hovered) {
             graphics.renderTooltip(Minecraft.getInstance().font,
-                    Component.translatable("xaerotrainoverlay.button.settings"), mouseX, mouseY);
+                    Component.translatable("minimaptrainoverlay.button.settings"), mouseX, mouseY);
         }
     }
 

@@ -1,8 +1,8 @@
-# Xaero Minimap Train Overlay
+# Minimap Train Overlay
 
-Draws **Create's railway network on Xaero's Minimap** — the same overlay you already see on Xaero's
-World Map, but on the minimap, where trains otherwise show up as bare entity dots with no hint that a
-rail line runs underneath them.
+An addon for **Xaero's Minimap** and **Create**: it draws Create's railway network — and the trains
+running on it — on the minimap, where trains otherwise show up as bare entity dots with no hint that a
+rail line runs underneath them. It is the same overlay Xaero's World Map already shows, on the minimap.
 
 NeoForge client mod. No mixins, no server side, no extra dependencies beyond Create and Xaero's maps.
 
@@ -43,7 +43,7 @@ with it force nothing on vanilla clients.
 The mode actually in use is logged once whenever it changes:
 
 ```
-[xaerotrainoverlay/]: render mode: OFFICIAL (square=true, northUp=true, ps=1.0, pc=0.0, zoom=1.0)
+[minimaptrainoverlay/]: render mode: OFFICIAL (square=true, northUp=true, ps=1.0, pc=0.0, zoom=1.0)
 ```
 
 `AUTO` therefore needs Xaero's Minimap set to **square** shape and **Lock North** on before it will
@@ -97,7 +97,7 @@ Three ways in, all opening NeoForge's generated config screen (sliders, toggles,
 1. **F9** anywhere.
 2. The **XTO** button on Xaero's World Map screen — stacked directly under Create's own train map
    toggle, in the same style, because the two control the same feature.
-3. **Mods → Xaero Minimap Train Overlay → Config** from the main menu.
+3. **Mods → Minimap Train Overlay → Config** from the main menu.
 
 Option labels and tooltips are translated in **English, 简体中文 and 繁體中文**; every other language
 falls back to English. Numeric options state their valid range in the tooltip.
@@ -106,7 +106,7 @@ falls back to English. Numeric options state their valid range in the tooltip.
 
 ## Configuration
 
-`config/xaerotrainoverlay-client.toml` — every option is also available in the in-game screen.
+`config/minimaptrainoverlay-client.toml` — every option is also available in the in-game screen.
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -161,7 +161,7 @@ falls back to English. Numeric options state their valid range in the tooltip.
 ./gradlew build
 ```
 
-The jar lands in `build/libs/xaerotrainoverlay-1.0.0.jar`.
+The jar lands in `build/libs/minimaptrainoverlay-1.0.0.jar`.
 
 ```bash
 ./gradlew runClient
