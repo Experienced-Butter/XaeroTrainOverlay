@@ -127,15 +127,8 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
         }
 
         RenderMode mode = TrainOverlayConfig.renderMode();
-        boolean squareAndNorthUp = isSquareAndNorthUp(context);
         if (mode == RenderMode.AUTO) {
-            // Create's raster blit mixes its own render type into Xaero's minimap pass. With a shader
-            // mod loaded that combination has been seen to take the whole GL context down, so AUTO
-            // only hands over when no shader mod is present (unless the user opts in).
-            boolean shadersPresent = net.neoforged.fml.ModList.get().isLoaded("iris")
-                    || net.neoforged.fml.ModList.get().isLoaded("oculus");
-            boolean officialAllowed = !shadersPresent || TrainOverlayConfig.OFFICIAL_WITH_SHADERS.get();
-            mode = squareAndNorthUp && officialAllowed ? RenderMode.OFFICIAL : RenderMode.VECTOR;
+            mode = isSquareAndNorthUp(context) ? RenderMode.OFFICIAL : RenderMode.VECTOR;
         }
 
         float uiScale = optionalScale > 0.0F ? optionalScale : 1.0F;
@@ -197,11 +190,19 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
         float rotation = (float) Math.atan2(context.pc, context.ps);
 
         PoseStack pose = graphics.pose();
+
+        // Create's pass flushes the shared GUI buffer, so whatever state is live right now is what the
+        // flush will use. Snapshot it and put it back afterwards: Xaero draws its own elements right
+        // after us, through its own shaders, and shader pipelines (Iris) are sensitive to leaked state.
+        boolean hadDepth = RenderSystem.isOnRenderThread() && glFlag(org.lwjgl.opengl.GL11.GL_DEPTH_TEST);
+        boolean hadBlend = glFlag(org.lwjgl.opengl.GL11.GL_BLEND);
+        float[] shaderColor = RenderSystem.getShaderColor();
+
         try {
             // Xaero's minimap blits are shader-based and read the model-view matrix when the batch is
             // flushed. Flush them first, while their own matrix is still on the stack, so they are not
             // re-rendered through the transform below.
-            graphics.flush();
+            safeFlush(graphics);
         } catch (Throwable ignored) {
             // Older/newer GuiGraphics without flush(): fall through and hope for the best.
         }
@@ -220,7 +221,7 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
             TrainMapManager.renderAndPick(graphics, Integer.MIN_VALUE / 4, Integer.MIN_VALUE / 4, false, bounds);
             // It flushes the shared buffer internally; make sure anything left is flushed under our
             // matrix too, before the pose is popped.
-            graphics.flush();
+            safeFlush(graphics);
             return true;
         } catch (Throwable t) {
             if (!warnedOfficial) {
@@ -231,12 +232,63 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
         } finally {
             pose.popPose();
             if (scissored) {
-                graphics.disableScissor();
+                disableScissorQuietly(graphics);
             }
-            // Create's pass leaves depth test and shader colour in whatever state it likes, and Xaero
-            // draws its next elements right after us, so put the two we rely on back.
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-            RenderSystem.disableDepthTest();
+            restoreRenderState(hadDepth, hadBlend, shaderColor);
+        }
+    }
+
+    /** {@code GuiGraphics.flush()} that never lets a shader-pipeline exception escape into Xaero. */
+    private static void safeFlush(GuiGraphics graphics) {
+        try {
+            graphics.flush();
+        } catch (Throwable t) {
+            LOGGER.debug("flush() during the official train-map pass failed", t);
+        }
+    }
+
+    private static void disableScissorQuietly(GuiGraphics graphics) {
+        try {
+            graphics.disableScissor();
+        } catch (Throwable ignored) {
+            // Nothing sensible to do; the next frame re-enables it as needed.
+        }
+    }
+
+    private static boolean glFlag(int cap) {
+        try {
+            return org.lwjgl.opengl.GL11.glIsEnabled(cap);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** Puts depth test, blend and shader colour back the way Xaero expects them. */
+    private static void restoreRenderState(boolean depth, boolean blend, float[] color) {
+        try {
+            if (color != null && color.length >= 4) {
+                RenderSystem.setShaderColor(color[0], color[1], color[2], color[3]);
+            }
+        } catch (Throwable ignored) {
+            // Best effort only.
+        }
+        try {
+            if (blend) {
+                RenderSystem.enableBlend();
+            } else {
+                RenderSystem.disableBlend();
+            }
+        } catch (Throwable ignored) {
+            // Best effort only.
+        }
+        try {
+            if (depth) {
+                RenderSystem.enableDepthTest();
+            } else {
+                RenderSystem.disableDepthTest();
+            }
+        } catch (Throwable ignored) {
+            // Best effort only.
         }
     }
 

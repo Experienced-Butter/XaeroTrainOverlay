@@ -23,8 +23,6 @@
   "minimaptrainoverlay.config.trainMarkerScale.tooltip": "仅矢量模式：列车标记的尺寸倍率。0.75 接近官方观感。",
   "minimaptrainoverlay.config.clipToFrame": "把官方绘制结果裁剪到小地图边框",
   "minimaptrainoverlay.config.clipToFrame.tooltip": "阻止 Create 栅格溢出地图边框。若你的小地图布局特殊、线条被裁短，可关闭此项。",
-  "minimaptrainoverlay.config.officialWithShaders": "光影环境下允许使用官方绘制",
-  "minimaptrainoverlay.config.officialWithShaders.tooltip": "OFFICIAL 模式不受此开关影响。关闭时，装了 Iris/Oculus 的 AUTO 会退回矢量绘制——因为把 Create 的栅格混进 Xaero 小地图渲染通道，在光影包下曾导致 GL 崩溃。",
   "minimaptrainoverlay.config.debugSynthetic": "调试：合成测试线路",
   "minimaptrainoverlay.config.debugSynthetic.tooltip": "画一个合成圆环代替真实数据，方便在没有铁路的世界里检查叠加层。",
   "minimaptrainoverlay.button.settings": "小地图列车网络叠加层设置",

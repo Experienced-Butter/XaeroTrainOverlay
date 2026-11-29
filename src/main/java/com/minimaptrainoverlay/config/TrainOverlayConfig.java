@@ -27,7 +27,6 @@ public final class TrainOverlayConfig {
     public static final ModConfigSpec.BooleanValue SHOW_TRAINS;
     public static final ModConfigSpec.DoubleValue TRAIN_MARKER_SCALE;
     public static final ModConfigSpec.BooleanValue CLIP_TO_FRAME;
-    public static final ModConfigSpec.BooleanValue OFFICIAL_WITH_SHADERS;
     public static final ModConfigSpec.BooleanValue DEBUG_SYNTHETIC;
 
     static {
@@ -94,12 +93,6 @@ public final class TrainOverlayConfig {
                 .translation("minimaptrainoverlay.config.clipToFrame");
         CLIP_TO_FRAME = b.define("clipOfficialToFrame", true);
 
-        b.comment("Allow AUTO to use Create's renderer while a shader mod (Iris/Oculus) is loaded.",
-                        "Create's raster blit mixes its own render type into Xaero's minimap pass, which is",
-                        "known to upset shader packs; with this off, AUTO stays on the vector renderer when",
-                        "Iris is present. OFFICIAL mode ignores this setting and always uses Create's renderer.")
-                .translation("minimaptrainoverlay.config.officialWithShaders");
-        OFFICIAL_WITH_SHADERS = b.define("officialWithShaders", false);
 
 
         b.comment("Debug: draw a synthetic test network instead of reading Create's track graph.",
