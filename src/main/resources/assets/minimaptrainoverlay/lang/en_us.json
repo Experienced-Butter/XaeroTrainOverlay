@@ -23,6 +23,8 @@
   "minimaptrainoverlay.config.trainMarkerScale.tooltip": "Vector renderer only: size multiplier for train markers. 0.75 matches the official look.",
   "minimaptrainoverlay.config.clipToFrame": "Clip the official renderer to the minimap frame",
   "minimaptrainoverlay.config.clipToFrame.tooltip": "Stop Create's raster from bleeding past the map border. Turn off if lines look cut short on an unusual minimap layout.",
+  "minimaptrainoverlay.config.officialWithShaders": "Allow the official renderer while shaders are on",
+  "minimaptrainoverlay.config.officialWithShaders.tooltip": "OFFICIAL mode ignores this. With it off, AUTO falls back to the vector renderer when Iris/Oculus is present, because Create's raster blit inside Xaero's minimap pass has been seen to crash GL with shader packs.",
   "minimaptrainoverlay.config.debugSynthetic": "Debug: synthetic test network",
   "minimaptrainoverlay.config.debugSynthetic.tooltip": "Draw a synthetic ring instead of Create's data, to check the overlay in a world without rails.",
   "minimaptrainoverlay.button.settings": "Minimap train overlay settings",

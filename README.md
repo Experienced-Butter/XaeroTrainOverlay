@@ -122,6 +122,7 @@ falls back to English. Numeric options state their valid range in the tooltip.
 | `showTrains` | `true` | Draw trains; while on, the client polls Create's train map sync like the world map does |
 | `trainMarkerScale` | `0.75` | Train marker size, 0.3–4.0; 0.75 matches the official look *(vector only)* |
 | `clipOfficialToFrame` | `true` | Scissor Create's raster to the minimap frame |
+| `officialWithShaders` | `false` | Let `AUTO` use Create's renderer while Iris/Oculus is loaded (see limitations) |
 | `debugSyntheticNetwork` | `false` | Draw a synthetic ring instead of Create data, for worlds without rails |
 
 ---
@@ -194,6 +195,11 @@ math, not by eye on every GUI scale.
 
 * `OFFICIAL` is a north-up block raster at 1 px per block. On a rotated or circular minimap it will be
   misaligned by design — that is exactly what `AUTO` and `VECTOR` are for.
+* **Shader mods**: Create's raster blit mixes its own render type into Xaero's minimap pass. In a large
+  pack running Iris plus Distant Horizons this combination was seen to kill the GL context (the process
+  died with no Java exception and no stack frame from this mod). `AUTO` therefore stays on the vector
+  renderer whenever `iris`/`oculus` is loaded; `OFFICIAL` still uses Create's renderer regardless, and
+  `officialWithShaders = true` re-enables it for `AUTO`.
 * `showTrains` keeps a small train-data request going (one packet every 5 ticks), the same traffic as
   leaving the world map open. Turn it off on metered servers.
 * Train markers snap to the latest sync packet (up to ~0.25 s stale) rather than being interpolated

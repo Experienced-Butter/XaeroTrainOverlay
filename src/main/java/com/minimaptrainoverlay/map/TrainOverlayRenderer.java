@@ -129,7 +129,13 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
         RenderMode mode = TrainOverlayConfig.renderMode();
         boolean squareAndNorthUp = isSquareAndNorthUp(context);
         if (mode == RenderMode.AUTO) {
-            mode = squareAndNorthUp ? RenderMode.OFFICIAL : RenderMode.VECTOR;
+            // Create's raster blit mixes its own render type into Xaero's minimap pass. With a shader
+            // mod loaded that combination has been seen to take the whole GL context down, so AUTO
+            // only hands over when no shader mod is present (unless the user opts in).
+            boolean shadersPresent = net.neoforged.fml.ModList.get().isLoaded("iris")
+                    || net.neoforged.fml.ModList.get().isLoaded("oculus");
+            boolean officialAllowed = !shadersPresent || TrainOverlayConfig.OFFICIAL_WITH_SHADERS.get();
+            mode = squareAndNorthUp && officialAllowed ? RenderMode.OFFICIAL : RenderMode.VECTOR;
         }
 
         float uiScale = optionalScale > 0.0F ? optionalScale : 1.0F;
@@ -227,6 +233,10 @@ public final class TrainOverlayRenderer extends MinimapElementRenderer<TrackAnch
             if (scissored) {
                 graphics.disableScissor();
             }
+            // Create's pass leaves depth test and shader colour in whatever state it likes, and Xaero
+            // draws its next elements right after us, so put the two we rely on back.
+            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            RenderSystem.disableDepthTest();
         }
     }
 

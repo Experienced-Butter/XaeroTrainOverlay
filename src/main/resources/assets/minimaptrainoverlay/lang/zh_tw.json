@@ -23,6 +23,8 @@
   "minimaptrainoverlay.config.trainMarkerScale.tooltip": "僅向量模式：列車標記的尺寸倍率。0.75 接近官方觀感。",
   "minimaptrainoverlay.config.clipToFrame": "將官方繪製結果裁剪到小地圖邊框",
   "minimaptrainoverlay.config.clipToFrame.tooltip": "阻止 Create 柵格溢出地圖邊框。若你的小地圖排版特殊、線條被裁短，可關閉此項。",
+  "minimaptrainoverlay.config.officialWithShaders": "光影環境下允許使用官方繪製",
+  "minimaptrainoverlay.config.officialWithShaders.tooltip": "OFFICIAL 模式不受此開關影響。關閉時，裝了 Iris/Oculus 的 AUTO 會退回向量繪製——因為把 Create 的柵格混進 Xaero 小地圖渲染通道，在光影包下曾導致 GL 崩潰。",
   "minimaptrainoverlay.config.debugSynthetic": "除錯：合成測試線路",
   "minimaptrainoverlay.config.debugSynthetic.tooltip": "畫一個合成圓環代替真實資料，方便在沒有鐵路的世界檢查疊加層。",
   "minimaptrainoverlay.button.settings": "小地圖列車網路疊加層設定",
